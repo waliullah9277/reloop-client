@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Recycle, ArrowUpRight } from "lucide-react";
-
 import { FaLinkedinIn, FaGithub, FaXTwitter } from "react-icons/fa6";
 
 const footerLinks = {
@@ -40,7 +39,7 @@ const socials = [
 export default function Footer() {
   return (
     <footer className="bg-[#172B3A] text-white">
-      <div className="mx-auto max-w-7xl px-5 pb-8 pt-14 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col px-4 pb-8 pt-14 sm:px-6 lg:px-8">
         <div className="grid gap-12 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
           {/* Brand */}
           <div>
@@ -48,6 +47,7 @@ export default function Footer() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7F36B] text-[#172B3A]">
                 <Recycle size={25} />
               </div>
+
               <div className="leading-tight">
                 <span className="block font-heading text-2xl font-bold">
                   ReLoop
@@ -87,6 +87,7 @@ export default function Footer() {
           {Object.entries(footerLinks).map(([heading, links]) => (
             <div key={heading}>
               <h3 className="mb-5 text-sm font-bold text-white">{heading}</h3>
+
               <ul className="space-y-4">
                 {links.map((link) => (
                   <li key={link.name}>

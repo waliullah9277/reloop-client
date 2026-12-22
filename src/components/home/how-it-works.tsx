@@ -100,8 +100,8 @@ function StepCard({
 
 export default function HowItWorks() {
   return (
-    <section className="w-full bg-white px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-      <div className="mx-auto w-full max-w-7xl">
+    <section className="w-full bg-white py-16 lg:py-24">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

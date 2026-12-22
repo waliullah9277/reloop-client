@@ -24,7 +24,7 @@ export default function HeroSection() {
       <div className="absolute inset-0 z-10 bg-gradient-to-t from-[#101820]/65 via-transparent to-transparent" />
 
       {/* Content Container */}
-      <div className="relative z-20 mx-auto flex min-h-[calc(100svh-76px)] w-full max-w-7xl items-center px-5 py-16 sm:px-8 lg:px-10">
+      <div className="relative z-20 mx-auto flex min-h-[calc(100svh-76px)] w-full max-w-7xl items-center px-4 py-16 sm:px-6 lg:px-8">
         <div className="w-full max-w-3xl">
           {/* Small Badge */}
           <motion.div

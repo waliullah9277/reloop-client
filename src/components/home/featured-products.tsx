@@ -87,9 +87,9 @@ export default function FeaturedProducts() {
   }
 
   return (
-    <section className="w-full bg-white px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <section className="w-full bg-white py-16 sm:py-20">
       {/* Common Container */}
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
         <div className="mb-9 flex flex-col justify-between gap-5 sm:mb-11 sm:flex-row sm:items-end">
           <div>

@@ -44,9 +44,9 @@ const benefits = [
 
 export default function WhyReLoop() {
   return (
-    <section className="w-full bg-[#F6F4EE] px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+    <section className="w-full bg-[#F6F4EE] py-16 sm:py-20 lg:py-24">
       {/* Common Container */}
-      <div className="mx-auto w-full max-w-7xl">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Heading */}
         <div className="mb-12 flex flex-col justify-between gap-6 lg:mb-14 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
