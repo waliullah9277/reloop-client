@@ -114,7 +114,7 @@ export default function Navbar() {
             href="/register"
             className="rounded-full bg-[#172B3A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#294456]"
           >
-            Get Started
+            Sign up
           </Link>
         </div>
 

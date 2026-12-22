@@ -63,24 +63,12 @@ export default function LoginPage() {
     <main className="min-h-screen bg-[#F6F4EE] p-3 sm:p-5 lg:p-6">
       <div className="mx-auto grid min-h-[calc(100vh-24px)] max-w-[1500px] overflow-hidden rounded-[28px] border border-[#E2E0D8] bg-white lg:grid-cols-2">
         {/* LEFT BRAND SECTION */}
-        <section className="relative hidden overflow-hidden bg-[#172B3A] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+        <section className="relative hidden overflow-hidden bg-[#172B3A] p-10 text-white lg:flex lg:flex-col lg:justify-center xl:p-14">
           <div className="pointer-events-none absolute -right-32 -top-32 h-[440px] w-[440px] rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] rounded-full border border-white/10" />
           <div className="pointer-events-none absolute -bottom-40 -left-32 h-[450px] w-[450px] rounded-full bg-[#D7F36B]/10 blur-3xl" />
 
-          <Link
-            href="/"
-            className="relative z-10 flex w-fit items-center gap-3"
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D7F36B] text-[#172B3A]">
-              <Recycle size={24} strokeWidth={2.5} />
-            </div>
-            <span className="font-heading text-2xl font-bold tracking-tight">
-              ReLoop<span className="text-[#D7F36B]">.</span>
-            </span>
-          </Link>
-
-          <div className="relative z-10 max-w-xl py-12">
+          <div className="relative z-10 mx-auto max-w-xl py-12">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold tracking-wide text-[#D7F36B]">
               <Sparkles size={15} />A BETTER WAY TO SHOP
             </div>
@@ -119,11 +107,6 @@ export default function LoginPage() {
                 </p>
               </div>
             </div>
-          </div>
-
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-white/40">
-            <span>© 2026 ReLoop</span>
-            <span>Buy Smart. Sell Again.</span>
           </div>
         </section>
 
@@ -169,6 +152,7 @@ export default function LoginPage() {
                 >
                   Email address
                 </Label>
+
                 <Input
                   id="email"
                   type="email"
@@ -189,6 +173,7 @@ export default function LoginPage() {
                   >
                     Password
                   </Label>
+
                   <Link
                     href="/forgot-password"
                     className="text-xs font-semibold text-[#65717A] transition-colors hover:text-[#E47B5D]"

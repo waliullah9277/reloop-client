@@ -144,27 +144,13 @@ export default function RegisterPage() {
             LEFT BRAND SECTION
         ===================================== */}
 
-        <section className="relative hidden overflow-hidden bg-[#172B3A] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+        <section className="relative hidden overflow-hidden bg-[#172B3A] p-10 text-white lg:flex lg:flex-col lg:justify-center xl:p-14">
           {/* Decorative circles */}
           <div className="pointer-events-none absolute -right-32 -top-32 h-[440px] w-[440px] rounded-full border border-white/10" />
 
           <div className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] rounded-full border border-white/10" />
 
           <div className="pointer-events-none absolute -bottom-40 -left-32 h-[450px] w-[450px] rounded-full bg-[#D7F36B]/10 blur-3xl" />
-
-          {/* Brand */}
-          <Link
-            href="/"
-            className="relative z-10 flex w-fit items-center gap-3"
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D7F36B] text-[#172B3A]">
-              <Recycle size={24} strokeWidth={2.5} />
-            </div>
-
-            <span className="font-heading text-2xl font-bold tracking-tight">
-              ReLoop<span className="text-[#D7F36B]">.</span>
-            </span>
-          </Link>
 
           {/* Main content */}
           <div className="relative z-10 max-w-xl py-12">
@@ -221,12 +207,6 @@ export default function RegisterPage() {
               </div>
             </div>
           </div>
-
-          {/* Footer */}
-          <div className="relative z-10 flex items-center justify-between border-t border-white/10 pt-6 text-xs text-white/40">
-            <span>© 2026 ReLoop</span>
-            <span>Buy Smart. Sell Again.</span>
-          </div>
         </section>
 
         {/* =====================================
@@ -269,9 +249,7 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={handleRegister} className="space-y-5">
-              {/* =====================================
-                  ACCOUNT TYPE SELECTION
-              ===================================== */}
+              {/* ACCOUNT TYPE SELECTION */}
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-[#172B3A]">
@@ -341,9 +319,7 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* =====================================
-                  FULL NAME
-              ===================================== */}
+              {/* FULL NAME */}
 
               <div className="space-y-2">
                 <Label
@@ -367,9 +343,7 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* =====================================
-                  EMAIL
-              ===================================== */}
+              {/* EMAIL */}
 
               <div className="space-y-2">
                 <Label
@@ -392,9 +366,7 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* =====================================
-                  PASSWORD
-              ===================================== */}
+              {/* PASSWORD */}
 
               <div className="space-y-2">
                 <Label
@@ -487,9 +459,7 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              {/* =====================================
-                  CONFIRM PASSWORD
-              ===================================== */}
+              {/* CONFIRM PASSWORD */}
 
               <div className="space-y-2">
                 <Label
@@ -559,9 +529,7 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              {/* =====================================
-                  SUBMIT BUTTON
-              ===================================== */}
+              {/* SUBMIT BUTTON */}
 
               <Button
                 type="submit"
@@ -583,9 +551,7 @@ export default function RegisterPage() {
               </Button>
             </form>
 
-            {/* =====================================
-                LOGIN LINK
-            ===================================== */}
+            {/* LOGIN LINK */}
 
             <p className="mt-7 text-center text-sm text-[#65717A]">
               Already have an account?{" "}
