@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
+
+import Navbar from "@/components/layout/navbar";
+import Footer from "@/components/layout/footer";
+
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -49,8 +53,13 @@ export default function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col font-sans">
-        {children}
+      <body className="flex min-h-full flex-col font-sans">
+        <Navbar />
+
+        <main className="min-h-screen flex-1">{children}</main>
+
+        <Footer />
+
         <Toaster position="top-right" richColors closeButton duration={3500} />
       </body>
     </html>
