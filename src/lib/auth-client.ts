@@ -6,9 +6,13 @@ export const authClient = createAuthClient({
 
   plugins: [
     jwtClient(),
+
     inferAdditionalFields({
       user: {
         role: {
+          type: "string",
+        },
+        accountType: {
           type: "string",
         },
       },

@@ -34,13 +34,47 @@ export const auth = betterAuth({
     modelName: "users",
     additionalFields: {
       role: {
-        type: ["USER", "SELLER", "ADMIN"],
+        type: "string",
         required: false,
         defaultValue: "USER",
         input: false,
       },
+      accountType: {
+        type: ["BUYER", "SELLER"],
+        required: false,
+        defaultValue: "BUYER",
+        input: true,
+      },
     },
   },
 
-  plugins: [jwt()],
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const accountType =
+            user.accountType === "SELLER" ? "SELLER" : "BUYER";
+
+          return {
+            data: {
+              ...user,
+              role: accountType === "SELLER" ? "SELLER" : "USER",
+            },
+          };
+        },
+      },
+    },
+  },
+
+  plugins: [
+    jwt({
+      jwt: {
+        definePayload: ({ user }) => ({
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        }),
+      },
+    }),
+  ],
 });
