@@ -6,7 +6,7 @@ const footerLinks = {
   Explore: [
     { name: "Home", href: "/" },
     { name: "Products", href: "/products" },
-    { name: "Categories", href: "/categories" },
+    { name: "Categories", href: "/#categories" },
   ],
   Account: [
     { name: "Sign in", href: "/login" },

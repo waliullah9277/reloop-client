@@ -9,8 +9,9 @@ import { ArrowRight, Menu, Recycle, Search, X } from "lucide-react";
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Products", href: "/products" },
-  { name: "Categories", href: "/categories" },
+  { name: "Categories", href: "/#categories" },
   { name: "About", href: "/about" },
+  { name: "Contact", href: "/contact" },
 ];
 
 export default function Navbar() {

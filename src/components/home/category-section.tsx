@@ -51,7 +51,10 @@ const categories = [
 
 export default function CategorySection() {
   return (
-    <section className="w-full bg-[#F6F4EE] py-14 sm:py-16 lg:py-20">
+    <section
+      id="categories"
+      className="w-full scroll-mt-[76px] bg-[#F6F4EE] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
+    >
       {/* Common Container */}
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
