@@ -1,6 +1,24 @@
 import { apiRequest } from "@/lib/api/client";
 import { API_ENDPOINTS } from "@/lib/api/endpoints";
 
+// ==========================================
+// Common API Types
+// ==========================================
+
+type ApiResponse<T> = {
+  success: boolean;
+  message: string;
+  data: T;
+};
+
+type PaginatedApiResponse<T> = ApiResponse<T> & {
+  pagination: AdminUsersPagination;
+};
+
+// ==========================================
+// Admin Dashboard
+// ==========================================
+
 export type AdminDashboardStats = {
   users: {
     total: number;
@@ -37,6 +55,10 @@ export type AdminDashboardStats = {
   generatedAt: string;
 };
 
+// ==========================================
+// Admin User Management
+// ==========================================
+
 export type AdminUser = {
   id: string;
   name: string;
@@ -58,16 +80,6 @@ export type AdminUsersPagination = {
   hasPreviousPage: boolean;
 };
 
-type ApiResponse<T> = {
-  success: boolean;
-  message: string;
-  data: T;
-};
-
-type PaginatedApiResponse<T> = ApiResponse<T> & {
-  pagination: AdminUsersPagination;
-};
-
 export type GetAdminUsersParams = {
   page?: number;
   limit?: number;
@@ -80,7 +92,9 @@ export type AdminUsersResult = {
   pagination: AdminUsersPagination;
 };
 
+// ==========================================
 // Seller Applications
+// ==========================================
 
 export type SellerApplicationStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -131,7 +145,32 @@ export type SellerApplicationsResult = {
   pagination: SellerApplicationsPagination;
 };
 
-// Dashboard statistics
+// ==========================================
+// Seller Dashboard
+// ==========================================
+
+export type SellerDashboardStats = {
+  listings: {
+    total: number;
+    active: number;
+    pending: number;
+    sold: number;
+  };
+
+  orders: {
+    total: number;
+    revenue: number;
+    pendingShipments: number;
+  };
+
+  recentOrders: unknown[];
+
+  generatedAt: string;
+};
+
+// ==========================================
+// Admin Dashboard API
+// ==========================================
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const response = await apiRequest<ApiResponse<AdminDashboardStats>>(
@@ -144,7 +183,9 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   return response.data;
 }
 
-// Get users with server-side pagination, search and role filter
+// ==========================================
+// Admin Users API
+// ==========================================
 
 export async function getAdminUsers(
   params: GetAdminUsersParams = {},
@@ -172,7 +213,9 @@ export async function getAdminUsers(
   };
 }
 
-// Block or unblock user
+// ==========================================
+// Block or Unblock User
+// ==========================================
 
 export async function updateUserBanStatus(
   userId: string,
@@ -187,7 +230,9 @@ export async function updateUserBanStatus(
   );
 }
 
-// Get seller applications with pagination, search and status filter
+// ==========================================
+// Get Seller Applications
+// ==========================================
 
 export async function getSellerApplications(
   params: GetSellerApplicationsParams = {},
@@ -215,7 +260,9 @@ export async function getSellerApplications(
   };
 }
 
-// Approve or reject seller application
+// ==========================================
+// Approve or Reject Seller Application
+// ==========================================
 
 export async function updateSellerApplicationStatus(
   userId: string,
@@ -228,4 +275,19 @@ export async function updateSellerApplicationStatus(
       body: JSON.stringify({ status }),
     },
   );
+}
+
+// ==========================================
+// Get Seller Dashboard Statistics
+// ==========================================
+
+export async function getSellerDashboardStats(): Promise<SellerDashboardStats> {
+  const response = await apiRequest<ApiResponse<SellerDashboardStats>>(
+    API_ENDPOINTS.SELLER.DASHBOARD_STATS,
+    {
+      method: "GET",
+    },
+  );
+
+  return response.data;
 }

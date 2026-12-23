@@ -11,11 +11,13 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/admin/seller-applications/${encodeURIComponent(userId)}/status`,
   },
 
+  SELLER: {
+    DASHBOARD_STATS: `${API_BASE_URL}/api/seller/dashboard/stats`,
+  },
+
   AUTH: {
     ME: `${API_BASE_URL}/api/me`,
   },
-
-  SELLER: {},
 
   BUYER: {},
 } as const;

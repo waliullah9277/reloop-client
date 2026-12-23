@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import {
   Package,
   ShoppingBag,
@@ -10,30 +13,17 @@ import {
   Store,
   Clock3,
   CircleDollarSign,
+  RefreshCw,
+  Loader2,
+  AlertCircle,
+  Truck,
 } from "lucide-react";
+import { toast } from "sonner";
 
-const stats = [
-  {
-    title: "Active Listings",
-    description: "Your published products",
-    icon: Package,
-  },
-  {
-    title: "Pending Orders",
-    description: "Orders waiting for action",
-    icon: ShoppingBag,
-  },
-  {
-    title: "Total Earnings",
-    description: "Your sales revenue",
-    icon: Wallet,
-  },
-  {
-    title: "Store Performance",
-    description: "Your overall activity",
-    icon: ChartNoAxesCombined,
-  },
-];
+import {
+  getSellerDashboardStats,
+  type SellerDashboardStats,
+} from "@/services/admin.service";
 
 const quickActions = [
   {
@@ -59,7 +49,103 @@ const quickActions = [
   },
 ];
 
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency: "BDT",
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
+
 export default function SellerDashboardPage() {
+  const [stats, setStats] = useState<SellerDashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchDashboardStats = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const result = await getSellerDashboardStats();
+
+      setStats(result);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to load seller dashboard statistics.";
+
+      setError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchDashboardStats();
+  }, [fetchDashboardStats]);
+
+  const statCards = [
+    {
+      title: "Total Listings",
+      description: "All your product listings",
+      value: stats?.listings.total ?? 0,
+      icon: Package,
+      iconBg: "bg-[#F6F4EE]",
+      iconColor: "text-[#172B3A]",
+    },
+    {
+      title: "Active Listings",
+      description: "Your approved products",
+      value: stats?.listings.active ?? 0,
+      icon: Store,
+      iconBg: "bg-green-50",
+      iconColor: "text-green-600",
+    },
+    {
+      title: "Pending Listings",
+      description: "Waiting for approval",
+      value: stats?.listings.pending ?? 0,
+      icon: Clock3,
+      iconBg: "bg-orange-50",
+      iconColor: "text-orange-600",
+    },
+    {
+      title: "Sold Listings",
+      description: "Successfully sold products",
+      value: stats?.listings.sold ?? 0,
+      icon: ShoppingBag,
+      iconBg: "bg-blue-50",
+      iconColor: "text-blue-600",
+    },
+    {
+      title: "Total Orders",
+      description: "Orders received from buyers",
+      value: stats?.orders.total ?? 0,
+      icon: ShoppingBag,
+      iconBg: "bg-purple-50",
+      iconColor: "text-purple-600",
+    },
+    {
+      title: "Total Revenue",
+      description: "Your total sales revenue",
+      value: formatCurrency(stats?.orders.revenue ?? 0),
+      icon: Wallet,
+      iconBg: "bg-[#eff6d9]",
+      iconColor: "text-[#60751d]",
+    },
+    {
+      title: "Pending Shipments",
+      description: "Orders waiting for shipment",
+      value: stats?.orders.pendingShipments ?? 0,
+      icon: Truck,
+      iconBg: "bg-orange-50",
+      iconColor: "text-orange-600",
+    },
+  ];
+
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
@@ -96,47 +182,88 @@ export default function SellerDashboardPage() {
 
       {/* Statistics */}
       <section>
-        <div className="mb-5 flex items-center justify-between">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Store Overview
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               A quick look at your store activity.
             </p>
           </div>
 
-          <span className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-500">
-            Overview
-          </span>
+          <button
+            type="button"
+            onClick={fetchDashboardStats}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            Refresh
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((stat) => {
-            const Icon = stat.icon;
+        {error ? (
+          <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+            <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
 
-            return (
-              <div
-                key={stat.title}
-                className="rounded-2xl border border-[#eae8df] bg-white p-5 transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F6F4EE] text-[#172B3A]">
-                    <Icon size={21} />
+            <h3 className="mt-3 font-semibold text-red-700">
+              Unable to Load Dashboard
+            </h3>
+
+            <p className="mt-2 text-sm text-red-600">{error}</p>
+
+            <button
+              type="button"
+              onClick={fetchDashboardStats}
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#172B3A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#29465b]"
+            >
+              <RefreshCw size={15} />
+              Try Again
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {statCards.map((stat) => {
+              const Icon = stat.icon;
+
+              return (
+                <div
+                  key={stat.title}
+                  className="rounded-2xl border border-[#eae8df] bg-white p-5 transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.iconBg} ${stat.iconColor}`}
+                    >
+                      <Icon size={21} />
+                    </div>
+
+                    {loading ? (
+                      <Loader2
+                        size={20}
+                        className="animate-spin text-gray-400"
+                      />
+                    ) : (
+                      <span className="text-xl font-bold text-[#172B3A]">
+                        {stat.value}
+                      </span>
+                    )}
                   </div>
 
-                  <span className="text-2xl font-bold text-[#172B3A]">—</span>
+                  <h3 className="mt-5 font-semibold text-[#172B3A]">
+                    {stat.title}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {stat.description}
+                  </p>
                 </div>
-
-                <h3 className="mt-5 font-semibold text-[#172B3A]">
-                  {stat.title}
-                </h3>
-
-                <p className="mt-1 text-xs text-gray-500">{stat.description}</p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Quick Actions */}
@@ -145,6 +272,7 @@ export default function SellerDashboardPage() {
           <h2 className="font-heading text-lg font-bold text-[#172B3A]">
             Quick Actions
           </h2>
+
           <p className="mt-1 text-sm text-gray-500">
             Quickly access your important seller tools.
           </p>
@@ -170,6 +298,7 @@ export default function SellerDashboardPage() {
                   <h3 className="font-semibold text-[#172B3A]">
                     {action.title}
                   </h3>
+
                   <p className="mt-1 text-xs text-gray-500">
                     {action.description}
                   </p>
@@ -192,6 +321,7 @@ export default function SellerDashboardPage() {
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Recent Orders
             </h2>
+
             <p className="mt-1 text-sm text-gray-500">
               Keep track of your latest customer orders.
             </p>
@@ -230,6 +360,7 @@ export default function SellerDashboardPage() {
 
             <div>
               <h3 className="font-semibold text-[#172B3A]">Store Activity</h3>
+
               <p className="text-xs text-gray-500">Your latest store updates</p>
             </div>
           </div>
@@ -251,13 +382,16 @@ export default function SellerDashboardPage() {
               <h3 className="font-semibold text-[#172B3A]">
                 Earnings Overview
               </h3>
+
               <p className="text-xs text-gray-500">Track your store earnings</p>
             </div>
           </div>
 
           <div className="mt-6 rounded-xl bg-[#F6F4EE] px-4 py-7 text-center">
             <p className="text-sm text-gray-500">
-              Your earnings information will appear here.
+              {loading
+                ? "Loading earnings..."
+                : `Your current revenue is ${formatCurrency(stats?.orders.revenue ?? 0)}.`}
             </p>
           </div>
 
