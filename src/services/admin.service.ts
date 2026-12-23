@@ -215,6 +215,20 @@ export type UpdateCategoryInput = {
 };
 
 // ==========================================
+// Public Categories
+// ==========================================
+
+export type PublicCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  isActive: boolean;
+  createdAt: string;
+};
+
+// ==========================================
 // Admin Dashboard API
 // ==========================================
 
@@ -363,6 +377,21 @@ export async function getAdminCategories(
     categories: response.data,
     pagination: response.pagination,
   };
+}
+
+// ==========================================
+// Get Active Categories (Public)
+// ==========================================
+
+export async function getActiveCategories(): Promise<PublicCategory[]> {
+  const response = await apiRequest<ApiResponse<PublicCategory[]>>(
+    API_ENDPOINTS.CATEGORIES.ACTIVE,
+    {
+      method: "GET",
+    },
+  );
+
+  return response.data;
 }
 
 // ==========================================
