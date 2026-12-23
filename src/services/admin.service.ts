@@ -488,3 +488,70 @@ export async function deleteAdminCategory(categoryId: string): Promise<void> {
     },
   );
 }
+
+
+
+
+// ==========================================
+// Seller Listing Management
+// ==========================================
+
+export type ListingCondition = "NEW" | "LIKE_NEW" | "GOOD" | "FAIR";
+
+export type CreateSellerListingInput = {
+  title: string;
+  description: string;
+  categoryId: string;
+  price: number;
+  condition: ListingCondition;
+  location: string;
+  images: File[];
+};
+
+export type CreatedSellerListing = {
+  id: string;
+  title: string;
+  description: string;
+  categoryId: string;
+  categoryName: string;
+  price: number;
+  currency: string;
+  condition: ListingCondition;
+  location: string;
+  images: {
+    id: string;
+    url: string;
+    displayUrl: string;
+  }[];
+  sellerId: string;
+  status: "PENDING";
+  createdAt: string;
+  updatedAt: string;
+};
+
+export async function createSellerListing(
+  input: CreateSellerListingInput,
+): Promise<CreatedSellerListing> {
+  const formData = new FormData();
+
+  formData.append("title", input.title);
+  formData.append("description", input.description);
+  formData.append("categoryId", input.categoryId);
+  formData.append("price", String(input.price));
+  formData.append("condition", input.condition);
+  formData.append("location", input.location);
+
+  input.images.forEach((image) => {
+    formData.append("images", image);
+  });
+
+  const response = await apiRequest<ApiResponse<CreatedSellerListing>>(
+    API_ENDPOINTS.SELLER.LISTINGS,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+
+  return response.data;
+}

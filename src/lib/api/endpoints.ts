@@ -17,13 +17,13 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/admin/categories/${encodeURIComponent(id)}/status`,
   },
 
-  // Public category API
   CATEGORIES: {
     ACTIVE: `${API_BASE_URL}/api/categories/active`,
   },
 
   SELLER: {
     DASHBOARD_STATS: `${API_BASE_URL}/api/seller/dashboard/stats`,
+    LISTINGS: `${API_BASE_URL}/api/seller/listings`,
   },
 
   AUTH: {
