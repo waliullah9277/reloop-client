@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import Image from "next/image";
 import {
   Search,
@@ -30,7 +31,7 @@ type Category = {
   name: string;
   slug: string;
   description?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -77,6 +78,33 @@ export default function AdminCategoriesPage() {
     "success",
   );
 
+  // Safe pagination values
+  const currentPage = Math.max(
+    1,
+    Number.isFinite(Number(pagination.page)) ? Number(pagination.page) : 1,
+  );
+
+  const pageLimit = Math.max(
+    1,
+    Number.isFinite(Number(pagination.limit)) ? Number(pagination.limit) : 10,
+  );
+
+  const totalItems = Math.max(
+    0,
+    Number.isFinite(Number(pagination.total)) ? Number(pagination.total) : 0,
+  );
+
+  const totalPages = Math.max(
+    1,
+    Number.isFinite(Number(pagination.totalPages))
+      ? Number(pagination.totalPages)
+      : 1,
+  );
+
+  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageLimit + 1;
+
+  const endItem = Math.min(currentPage * pageLimit, totalItems);
+
   const showMessage = (text: string, type: "success" | "error" = "success") => {
     setMessage(text);
     setMessageType(type);
@@ -97,10 +125,17 @@ export default function AdminCategoriesPage() {
         status,
       });
 
-      setCategories(result.categories);
-      setPagination(result.pagination);
+      setCategories(result.categories ?? []);
+
+      setPagination({
+        page: Number(result.pagination?.page) || page,
+        limit: Number(result.pagination?.limit) || 10,
+        total: Number(result.pagination?.total) || 0,
+        totalPages: Number(result.pagination?.totalPages) || 0,
+      });
     } catch (error) {
       console.error("Failed to load categories:", error);
+
       showMessage(
         error instanceof Error ? error.message : "Failed to load categories",
         "error",
@@ -147,7 +182,7 @@ export default function AdminCategoriesPage() {
     resetForm();
   };
 
-  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -166,7 +201,7 @@ export default function AdminCategoriesPage() {
     setImagePreview(URL.createObjectURL(file));
   };
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!name.trim()) {
@@ -347,7 +382,7 @@ export default function AdminCategoriesPage() {
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Total Categories</p>
           <h2 className="mt-2 text-3xl font-bold text-[#172B3A]">
-            {pagination.total}
+            {totalItems}
           </h2>
         </div>
 
@@ -576,23 +611,18 @@ export default function AdminCategoriesPage() {
           <div className="flex flex-col gap-3 border-t border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-gray-500">
               Showing{" "}
-              <span className="font-semibold text-[#172B3A]">
-                {(pagination.page - 1) * pagination.limit + 1}
-              </span>
+              <span className="font-semibold text-[#172B3A]">{startItem}</span>
               {" - "}
               <span className="font-semibold text-[#172B3A]">
-                {Math.min(pagination.page * pagination.limit, pagination.total)}
-              </span>{" "}
-              of{" "}
-              <span className="font-semibold text-[#172B3A]">
-                {pagination.total}
-              </span>{" "}
+                {endItem}
+              </span> of{" "}
+              <span className="font-semibold text-[#172B3A]">{totalItems}</span>{" "}
               categories
             </p>
 
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setPage((current) => current - 1)}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
                 className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Previous page"
@@ -601,12 +631,14 @@ export default function AdminCategoriesPage() {
               </button>
 
               <span className="min-w-24 text-center text-sm font-medium text-[#172B3A]">
-                Page {pagination.page} of {Math.max(pagination.totalPages, 1)}
+                Page {currentPage} of {totalPages}
               </span>
 
               <button
-                onClick={() => setPage((current) => current + 1)}
-                disabled={page >= pagination.totalPages}
+                onClick={() =>
+                  setPage((current) => Math.min(totalPages, current + 1))
+                }
+                disabled={page >= totalPages}
                 className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Next page"
               >
