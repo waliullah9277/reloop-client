@@ -6,6 +6,8 @@ import DashboardShell, {
 } from "@/components/dashboard/dashboard-shell";
 import { getAuthenticatedUser, getUserDashboardPath } from "@/lib/server-auth";
 
+export const instant = false;
+
 export const metadata: Metadata = {
   title: "Admin Dashboard",
   description:

@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/server-auth";
 
+// Dashboard needs request-time authentication.
+export const instant = false;
+
 export const metadata: Metadata = {
   title: {
     default: "Dashboard",
