@@ -25,6 +25,10 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}/status`,
   },
 
+  PUBLIC: {
+    LISTINGS: `${API_BASE_URL}/api/listings`,
+  },
+
   CATEGORIES: {
     ACTIVE: `${API_BASE_URL}/api/categories/active`,
   },
