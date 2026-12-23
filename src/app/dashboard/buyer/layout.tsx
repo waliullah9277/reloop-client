@@ -1,15 +1,31 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import DashboardShell, {
   buyerNavItems,
 } from "@/components/dashboard/dashboard-shell";
+import { getAuthenticatedUser, getUserDashboardPath } from "@/lib/server-auth";
 
 export const metadata: Metadata = {
   title: "Buyer Dashboard",
   description: "Manage your orders, wishlist, reviews and profile on ReLoop.",
 };
 
-export default function BuyerLayout({ children }: { children: ReactNode }) {
+export default async function BuyerLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const user = await getAuthenticatedUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  if (user.role !== "USER") {
+    redirect(getUserDashboardPath(user));
+  }
+
   return (
     <DashboardShell
       title="Buyer Dashboard"
