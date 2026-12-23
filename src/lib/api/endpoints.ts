@@ -38,6 +38,12 @@ export const API_ENDPOINTS = {
   SELLER: {
     DASHBOARD_STATS: `${API_BASE_URL}/api/seller/dashboard/stats`,
     LISTINGS: `${API_BASE_URL}/api/seller/listings`,
+
+    ORDERS: `${API_BASE_URL}/api/seller/orders`,
+    ORDER_BY_ID: (orderId: string) =>
+      `${API_BASE_URL}/api/seller/orders/${encodeURIComponent(orderId)}`,
+    ORDER_STATUS: (orderId: string) =>
+      `${API_BASE_URL}/api/seller/orders/${encodeURIComponent(orderId)}/status`,
   },
 
   AUTH: {

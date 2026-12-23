@@ -30,6 +30,8 @@ export interface BuyerOrder {
   id: string;
   orderNumber: string;
   buyerId: string;
+  buyerName?: string;
+  buyerEmail?: string;
   sellerId: string;
   sellerName: string;
   listingId: string;
@@ -72,6 +74,26 @@ export interface OrderDetailsResponse {
   data: BuyerOrder;
 }
 
+export interface SellerOrdersResponse {
+  success: boolean;
+  message: string;
+  data: {
+    orders: BuyerOrder[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface UpdateOrderStatusResponse {
+  success: boolean;
+  message: string;
+  data: BuyerOrder;
+}
+
 export async function createOrder(payload: {
   listingId: string;
   deliveryInfo: DeliveryInfo;
@@ -103,6 +125,67 @@ export async function getOrderById(
     API_ENDPOINTS.BUYER.ORDER_BY_ID(orderId),
     {
       method: "GET",
+      requiresAuth: true,
+    },
+  );
+}
+
+/* -------------------------------------------------------
+   SELLER: GET MY ORDERS
+------------------------------------------------------- */
+
+export async function getSellerOrders(
+  page = 1,
+  limit = 50,
+  status?: OrderStatus | "ALL",
+): Promise<SellerOrdersResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (status && status !== "ALL") {
+    params.set("status", status);
+  }
+
+  return apiRequest<SellerOrdersResponse>(
+    `${API_ENDPOINTS.SELLER.ORDERS}?${params.toString()}`,
+    {
+      method: "GET",
+      requiresAuth: true,
+    },
+  );
+}
+
+/* -------------------------------------------------------
+   SELLER: GET ORDER DETAILS
+------------------------------------------------------- */
+
+export async function getSellerOrderById(
+  orderId: string,
+): Promise<OrderDetailsResponse> {
+  return apiRequest<OrderDetailsResponse>(
+    API_ENDPOINTS.SELLER.ORDER_BY_ID(orderId),
+    {
+      method: "GET",
+      requiresAuth: true,
+    },
+  );
+}
+
+/* -------------------------------------------------------
+   SELLER: UPDATE ORDER STATUS
+------------------------------------------------------- */
+
+export async function updateSellerOrderStatus(
+  orderId: string,
+  status: OrderStatus,
+): Promise<UpdateOrderStatusResponse> {
+  return apiRequest<UpdateOrderStatusResponse>(
+    API_ENDPOINTS.SELLER.ORDER_STATUS(orderId),
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
       requiresAuth: true,
     },
   );
