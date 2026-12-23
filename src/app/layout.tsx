@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
 
-import Navbar from "@/components/layout/navbar";
-import Footer from "@/components/layout/footer";
+import SiteLayout from "@/components/layout/site-layout";
 
 import "./globals.css";
 
@@ -53,12 +52,8 @@ export default function RootLayout({
       lang="en"
       className={`${jakarta.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">
-        <Navbar />
-
-        <main className="min-h-screen flex-1">{children}</main>
-
-        <Footer />
+      <body className="min-h-screen font-sans">
+        <SiteLayout>{children}</SiteLayout>
 
         <Toaster position="top-right" richColors closeButton duration={3500} />
       </body>

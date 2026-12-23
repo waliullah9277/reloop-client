@@ -32,6 +32,7 @@ export const auth = betterAuth({
 
   user: {
     modelName: "users",
+
     additionalFields: {
       role: {
         type: "string",
@@ -39,11 +40,19 @@ export const auth = betterAuth({
         defaultValue: "USER",
         input: false,
       },
+
       accountType: {
         type: ["BUYER", "SELLER"],
         required: false,
         defaultValue: "BUYER",
         input: true,
+      },
+
+      sellerStatus: {
+        type: "string",
+        required: false,
+        defaultValue: "NOT_APPLICABLE",
+        input: false,
       },
     },
   },
@@ -59,6 +68,8 @@ export const auth = betterAuth({
             data: {
               ...user,
               role: accountType === "SELLER" ? "SELLER" : "USER",
+              sellerStatus:
+                accountType === "SELLER" ? "PENDING" : "NOT_APPLICABLE",
             },
           };
         },
@@ -70,9 +81,9 @@ export const auth = betterAuth({
     jwt({
       jwt: {
         definePayload: ({ user }) => ({
-          id: user.id,
           email: user.email,
           role: user.role,
+          sellerStatus: user.sellerStatus,
         }),
       },
     }),
