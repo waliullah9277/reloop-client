@@ -1,9 +1,7 @@
 import Link from "next/link";
 import {
   Users,
-  Store,
   Package,
-  ShoppingBag,
   ArrowUpRight,
   ArrowRight,
   ShieldCheck,
@@ -15,40 +13,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 
-const overviewStats = [
-  {
-    title: "Total Users",
-    value: "—",
-    description: "Registered marketplace users",
-    icon: Users,
-    iconBg: "bg-blue-50",
-    iconColor: "text-blue-600",
-  },
-  {
-    title: "Total Sellers",
-    value: "—",
-    description: "Active seller accounts",
-    icon: Store,
-    iconBg: "bg-purple-50",
-    iconColor: "text-purple-600",
-  },
-  {
-    title: "Total Listings",
-    value: "—",
-    description: "Products on ReLoop",
-    icon: Package,
-    iconBg: "bg-lime-50",
-    iconColor: "text-lime-700",
-  },
-  {
-    title: "Total Orders",
-    value: "—",
-    description: "Marketplace transactions",
-    icon: ShoppingBag,
-    iconBg: "bg-orange-50",
-    iconColor: "text-orange-600",
-  },
-];
+import AdminDashboardStats from "@/components/dashboard/admin-dashboard-stats";
 
 const quickActions = [
   {
@@ -112,49 +77,8 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Statistics */}
-      <section>
-        <div className="mb-5">
-          <h3 className="font-heading text-xl font-bold text-[#172B3A]">
-            Platform Overview
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            A quick look at your marketplace performance.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {overviewStats.map((stat) => {
-            const Icon = stat.icon;
-
-            return (
-              <div
-                key={stat.title}
-                className="rounded-2xl border border-[#eae8df] bg-white p-5 transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="flex items-center justify-between">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.iconBg} ${stat.iconColor}`}
-                  >
-                    <Icon size={23} />
-                  </div>
-                  <ArrowUpRight size={18} className="text-gray-300" />
-                </div>
-
-                <p className="mt-5 text-sm font-medium text-gray-500">
-                  {stat.title}
-                </p>
-
-                <h4 className="mt-1 text-3xl font-bold text-[#172B3A]">
-                  {stat.value}
-                </h4>
-
-                <p className="mt-2 text-xs text-gray-400">{stat.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {/* Dynamic Statistics */}
+      <AdminDashboardStats />
 
       {/* Quick Actions */}
       <section>
