@@ -48,11 +48,41 @@ export default function LoginPage() {
         return;
       }
 
+      // Get the logged-in user's latest session and role.
+      const { data: sessionData, error: sessionError } =
+        await authClient.getSession();
+
+      if (sessionError || !sessionData?.user) {
+        toast.error("Unable to retrieve your account information.");
+        return;
+      }
+
+      const role = sessionData.user.role?.toUpperCase();
+      const sellerStatus = sessionData.user.sellerStatus?.toUpperCase();
+
       toast.success("Welcome back! Login successful.");
 
-      router.push("/");
+      // Redirect according to the user's role.
+      if (role === "ADMIN") {
+        router.replace("/dashboard/admin");
+      } else if (role === "SELLER") {
+        if (sellerStatus === "APPROVED") {
+          router.replace("/dashboard/seller");
+        } else {
+          router.replace("/seller-status");
+        }
+      } else if (role === "USER") {
+        router.replace("/dashboard/buyer");
+      } else {
+        toast.error("Your account role is not recognized.");
+        await authClient.signOut();
+        router.replace("/login");
+        return;
+      }
+
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error("Login error:", error);
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
@@ -122,7 +152,7 @@ export default function LoginPage() {
                 <Recycle size={22} />
               </div>
               <span className="font-heading text-2xl font-bold text-[#172B3A]">
-                ReLoop<span className="text-[#E47B5D]">.</span>
+                ReLoop<span className="text-[#E47B5D">.</span>
               </span>
             </Link>
 
@@ -229,7 +259,7 @@ export default function LoginPage() {
             </div>
 
             <p className="text-center text-sm text-[#65717A]">
-              Don't have an account?{" "}
+              Don&apos;t have an account?{" "}
               <Link
                 href="/register"
                 className="font-bold text-[#172B3A] underline decoration-[#D7F36B] decoration-2 underline-offset-4 transition-colors hover:text-[#E47B5D]"
@@ -239,8 +269,8 @@ export default function LoginPage() {
             </p>
 
             <p className="mt-10 text-center text-xs leading-6 text-[#9AA1A5]">
-              By continuing, you agree to ReLoop's Terms of Service and Privacy
-              Policy.
+              By continuing, you agree to ReLoop&apos;s Terms of Service and
+              Privacy Policy.
             </p>
           </div>
         </section>

@@ -15,6 +15,9 @@ export const authClient = createAuthClient({
         accountType: {
           type: "string",
         },
+        sellerStatus: {
+          type: "string",
+        },
       },
     }),
   ],
