@@ -27,6 +27,8 @@ export const API_ENDPOINTS = {
 
   PUBLIC: {
     LISTINGS: `${API_BASE_URL}/api/listings`,
+    LISTING_BY_ID: (id: string) =>
+      `${API_BASE_URL}/api/listings/${encodeURIComponent(id)}`,
   },
 
   CATEGORIES: {
@@ -42,5 +44,10 @@ export const API_ENDPOINTS = {
     ME: `${API_BASE_URL}/api/me`,
   },
 
-  BUYER: {},
+  BUYER: {
+    ORDERS: `${API_BASE_URL}/api/orders`,
+    MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
+    ORDER_BY_ID: (id: string) =>
+      `${API_BASE_URL}/api/orders/${encodeURIComponent(id)}`,
+  },
 } as const;

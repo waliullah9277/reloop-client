@@ -14,6 +14,7 @@ export interface PublicListingImage {
 export interface PublicListingSeller {
   id: string;
   name?: string;
+  businessName?: string;
   image?: string;
 }
 
@@ -28,7 +29,7 @@ export interface PublicListing {
   condition: ListingCondition;
   location: string;
   images: PublicListingImage[];
-  seller: PublicListingSeller | null;
+  seller: PublicListingSeller;
   views: number;
   createdAt: string;
   updatedAt: string;
@@ -47,9 +48,9 @@ export interface GetPublicListingsParams {
   search?: string;
   categoryId?: string;
   condition?: ListingCondition | "ALL";
+  sort?: ListingSort;
   minPrice?: number;
   maxPrice?: number;
-  sort?: ListingSort;
 }
 
 export interface PublicListingsResponse {
@@ -61,50 +62,52 @@ export interface PublicListingsResponse {
   };
 }
 
+export interface PublicListingDetailsResponse {
+  success: boolean;
+  message: string;
+  data: PublicListing;
+}
+
+// Get all public listings
 export async function getPublicListings(
   params: GetPublicListingsParams = {},
 ): Promise<PublicListingsResponse> {
-  const queryParams = new URLSearchParams();
+  const query = new URLSearchParams();
 
-  if (params.page !== undefined) {
-    queryParams.set("page", String(params.page));
-  }
-
-  if (params.limit !== undefined) {
-    queryParams.set("limit", String(params.limit));
-  }
-
-  if (params.search?.trim()) {
-    queryParams.set("search", params.search.trim());
-  }
-
-  if (params.categoryId) {
-    queryParams.set("categoryId", params.categoryId);
-  }
+  if (params.page) query.set("page", String(params.page));
+  if (params.limit) query.set("limit", String(params.limit));
+  if (params.search) query.set("search", params.search);
+  if (params.categoryId) query.set("categoryId", params.categoryId);
 
   if (params.condition && params.condition !== "ALL") {
-    queryParams.set("condition", params.condition);
+    query.set("condition", params.condition);
   }
 
+  if (params.sort) query.set("sort", params.sort);
+
   if (params.minPrice !== undefined) {
-    queryParams.set("minPrice", String(params.minPrice));
+    query.set("minPrice", String(params.minPrice));
   }
 
   if (params.maxPrice !== undefined) {
-    queryParams.set("maxPrice", String(params.maxPrice));
+    query.set("maxPrice", String(params.maxPrice));
   }
 
-  if (params.sort) {
-    queryParams.set("sort", params.sort);
-  }
-
-  const queryString = queryParams.toString();
-
-  const url = queryString
-    ? `${API_ENDPOINTS.PUBLIC.LISTINGS}?${queryString}`
-    : API_ENDPOINTS.PUBLIC.LISTINGS;
+  const url = `${API_ENDPOINTS.PUBLIC.LISTINGS}?${query.toString()}`;
 
   return apiRequest<PublicListingsResponse>(url, {
+    method: "GET",
+    requiresAuth: false,
+  });
+}
+
+// Get single public listing details
+export async function getPublicListingById(
+  listingId: string,
+): Promise<PublicListingDetailsResponse> {
+  const url = `${API_ENDPOINTS.PUBLIC.LISTINGS}/${encodeURIComponent(listingId)}`;
+
+  return apiRequest<PublicListingDetailsResponse>(url, {
     method: "GET",
     requiresAuth: false,
   });

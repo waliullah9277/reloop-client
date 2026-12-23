@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Search,
   SlidersHorizontal,
@@ -13,6 +14,7 @@ import {
   RefreshCw,
   PackageSearch,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -109,11 +111,9 @@ export default function ProductsPage() {
         if (isMounted) {
           setCategories(data);
 
-          // Support existing homepage category links:
-          // /products?category=category-slug
-          const categorySlug = new URLSearchParams(window.location.search).get(
-            "category",
-          );
+          const categorySlug = new URLSearchParams(
+            window.location.search,
+          ).get("category");
 
           if (categorySlug) {
             const matchedCategory = data.find(
@@ -476,7 +476,6 @@ export default function ProductsPage() {
                   </select>
                 </div>
               </div>
-
               {/* Active Filter Tags */}
               {hasActiveFilters && (
                 <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -550,7 +549,6 @@ export default function ProductsPage() {
                   )}
                 </div>
               )}
-
               {/* Loading State */}
               {loading && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
@@ -571,7 +569,6 @@ export default function ProductsPage() {
                   ))}
                 </div>
               )}
-
               {/* Error State */}
               {!loading && error && (
                 <div className="rounded-xl border border-[#E47B5D]/20 bg-white px-5 py-12 text-center">
@@ -598,7 +595,6 @@ export default function ProductsPage() {
                   </button>
                 </div>
               )}
-
               {/* Empty State */}
               {!loading && !error && listings.length === 0 && (
                 <div className="rounded-xl border border-[#172B3A]/10 bg-white px-5 py-16 text-center">
@@ -625,7 +621,7 @@ export default function ProductsPage() {
                   </button>
                 </div>
               )}
-
+              
               {/* Product Grid */}
               {!loading && !error && listings.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
@@ -645,59 +641,70 @@ export default function ProductsPage() {
                         }}
                         className="group min-w-0 overflow-hidden rounded-xl border border-[#172B3A]/10 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                       >
-                        {/* Product Image */}
-                        <div className="relative aspect-[4/3] overflow-hidden bg-[#EAE8E0]">
-                          {image ? (
-                            <img
-                              src={image}
-                              alt={listing.title}
-                              loading="lazy"
-                              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center">
-                              <ShoppingBag
-                                size={36}
-                                className="text-[#A0A9AE]"
+                        <Link
+                          href={`/products/${listing.id}`}
+                          className="block"
+                          aria-label={`View details for ${listing.title}`}
+                        >
+                          {/* Product Image */}
+                          <div className="relative aspect-[4/3] overflow-hidden bg-[#EAE8E0]">
+                            {image ? (
+                              <img
+                                src={image}
+                                alt={listing.title}
+                                loading="lazy"
+                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
                               />
-                            </div>
-                          )}
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center">
+                                <ShoppingBag
+                                  size={36}
+                                  className="text-[#A0A9AE]"
+                                />
+                              </div>
+                            )}
 
-                          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#D7F36B] px-2.5 py-1 text-[9px] font-bold text-[#172B3A] sm:text-[10px]">
-                            Approved
-                          </span>
+                            <span className="absolute left-2.5 top-2.5 rounded-full bg-[#D7F36B] px-2.5 py-1 text-[9px] font-bold text-[#172B3A] sm:text-[10px]">
+                              Approved
+                            </span>
 
-                          <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#E47B5D] px-2 py-1 text-[9px] font-bold text-white">
-                            {formatCondition(listing.condition)}
-                          </span>
-                        </div>
-
-                        {/* Product Details */}
-                        <div className="p-3 sm:p-4">
-                          <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#E47B5D]">
-                            {listing.categoryName}
-                          </p>
-
-                          <h3 className="mt-1.5 line-clamp-2 min-h-10 font-heading text-sm font-bold text-[#172B3A] sm:text-base">
-                            {listing.title}
-                          </h3>
-
-                          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm font-bold text-[#172B3A] sm:text-base">
-                              {formatPrice(listing.price)}
+                            <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#E47B5D] px-2 py-1 text-[9px] font-bold text-white">
+                              {formatCondition(listing.condition)}
                             </span>
                           </div>
 
-                          <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#849098]">
-                            <MapPin size={12} className="shrink-0" />
-                            <span className="truncate">{listing.location}</span>
+                          {/* Product Details */}
+                          <div className="p-3 pb-0 sm:p-4 sm:pb-0">
+                            <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#E47B5D]">
+                              {listing.categoryName}
+                            </p>
+
+                            <h3 className="mt-1.5 line-clamp-2 min-h-10 font-heading text-sm font-bold text-[#172B3A] transition group-hover:text-[#E47B5D] sm:text-base">
+                              {listing.title}
+                            </h3>
+
+                            <div className="mt-3">
+                              <span className="text-sm font-bold text-[#172B3A] sm:text-base">
+                                {formatPrice(listing.price)}
+                              </span>
+                            </div>
+
+                            <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#849098]">
+                              <MapPin size={12} className="shrink-0" />
+                              <span className="truncate">
+                                {listing.location}
+                              </span>
+                            </div>
+
+                            <p className="mt-2 truncate text-[10px] text-[#849098]">
+                              Sold by {listing.seller?.name || "ReLoop Seller"}
+                            </p>
                           </div>
+                        </Link>
 
-                          <p className="mt-2 truncate text-[10px] text-[#849098]">
-                            Sold by {listing.seller?.name || "ReLoop Seller"}
-                          </p>
-
-                          <div className="mt-3 flex items-center justify-between border-t border-[#172B3A]/10 pt-3">
+                        {/* Card Footer */}
+                        <div className="p-3 pt-3 sm:p-4 sm:pt-3">
+                          <div className="flex items-center justify-between border-t border-[#172B3A]/10 pt-3">
                             <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#64717A]">
                               <Tag size={11} />
                               {listing.views} views
@@ -707,12 +714,21 @@ export default function ProductsPage() {
                               ReLoop Marketplace
                             </span>
                           </div>
+
+                          <Link
+                            href={`/products/${listing.id}`}
+                            className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#172B3A] text-xs font-bold text-white transition hover:bg-[#D7F36B] hover:text-[#172B3A]"
+                          >
+                            View Details
+                            <ArrowRight size={14} />
+                          </Link>
                         </div>
                       </motion.article>
                     );
                   })}
                 </div>
               )}
+
 
               {/* Pagination */}
               {!loading && !error && pagination.totalPages > 1 && (

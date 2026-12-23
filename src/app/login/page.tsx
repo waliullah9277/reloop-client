@@ -27,6 +27,22 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  function getSafeCallbackUrl() {
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl",
+    );
+
+    if (
+      callbackUrl &&
+      callbackUrl.startsWith("/") &&
+      !callbackUrl.startsWith("//")
+    ) {
+      return callbackUrl;
+    }
+
+    return null;
+  }
+
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -48,7 +64,6 @@ export default function LoginPage() {
         return;
       }
 
-      // Get the logged-in user's latest session and role.
       const { data: sessionData, error: sessionError } =
         await authClient.getSession();
 
@@ -62,7 +77,6 @@ export default function LoginPage() {
 
       toast.success("Welcome back! Login successful.");
 
-      // Redirect according to the user's role.
       if (role === "ADMIN") {
         router.replace("/dashboard/admin");
       } else if (role === "SELLER") {
@@ -72,7 +86,9 @@ export default function LoginPage() {
           router.replace("/seller-status");
         }
       } else if (role === "USER") {
-        router.replace("/dashboard/buyer");
+        const safeCallback = getSafeCallbackUrl();
+
+        router.replace(safeCallback || "/dashboard/buyer");
       } else {
         toast.error("Your account role is not recognized.");
         await authClient.signOut();
@@ -243,6 +259,7 @@ export default function LoginPage() {
                 className="group h-12 w-full rounded-xl bg-[#172B3A] text-sm font-semibold text-white transition-all hover:bg-[#263F50] disabled:opacity-70"
               >
                 {isLoading ? "Signing in..." : "Sign in to ReLoop"}
+
                 {!isLoading && (
                   <ArrowRight
                     size={18}
