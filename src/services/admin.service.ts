@@ -11,8 +11,8 @@ type ApiResponse<T> = {
   data: T;
 };
 
-type PaginatedApiResponse<T> = ApiResponse<T> & {
-  pagination: AdminUsersPagination;
+type PaginatedApiResponse<T, P> = ApiResponse<T> & {
+  pagination: P;
 };
 
 // ==========================================
@@ -169,6 +169,52 @@ export type SellerDashboardStats = {
 };
 
 // ==========================================
+// Admin Category Management
+// ==========================================
+
+export type AdminCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  imageUrl?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminCategoriesPagination = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type GetAdminCategoriesParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: "ALL" | "ACTIVE" | "INACTIVE";
+};
+
+export type AdminCategoriesResult = {
+  categories: AdminCategory[];
+  pagination: AdminCategoriesPagination;
+};
+
+export type CreateCategoryInput = {
+  name: string;
+  description?: string;
+  image?: File | null;
+};
+
+export type UpdateCategoryInput = {
+  name?: string;
+  description?: string;
+  image?: File | null;
+};
+
+// ==========================================
 // Admin Dashboard API
 // ==========================================
 
@@ -200,12 +246,11 @@ export async function getAdminUsers(
     query.set("search", params.search.trim());
   }
 
-  const response = await apiRequest<PaginatedApiResponse<AdminUser[]>>(
-    `${API_ENDPOINTS.ADMIN.USERS}?${query.toString()}`,
-    {
-      method: "GET",
-    },
-  );
+  const response = await apiRequest<
+    PaginatedApiResponse<AdminUser[], AdminUsersPagination>
+  >(`${API_ENDPOINTS.ADMIN.USERS}?${query.toString()}`, {
+    method: "GET",
+  });
 
   return {
     users: response.data,
@@ -247,12 +292,11 @@ export async function getSellerApplications(
     query.set("search", params.search.trim());
   }
 
-  const response = await apiRequest<PaginatedApiResponse<SellerApplication[]>>(
-    `${API_ENDPOINTS.ADMIN.SELLER_APPLICATIONS}?${query.toString()}`,
-    {
-      method: "GET",
-    },
-  );
+  const response = await apiRequest<
+    PaginatedApiResponse<SellerApplication[], SellerApplicationsPagination>
+  >(`${API_ENDPOINTS.ADMIN.SELLER_APPLICATIONS}?${query.toString()}`, {
+    method: "GET",
+  });
 
   return {
     applications: response.data,
@@ -290,4 +334,128 @@ export async function getSellerDashboardStats(): Promise<SellerDashboardStats> {
   );
 
   return response.data;
+}
+
+// ==========================================
+// Get Admin Categories
+// ==========================================
+
+export async function getAdminCategories(
+  params: GetAdminCategoriesParams = {},
+): Promise<AdminCategoriesResult> {
+  const query = new URLSearchParams();
+
+  query.set("page", String(params.page ?? 1));
+  query.set("limit", String(params.limit ?? 10));
+  query.set("status", params.status ?? "ALL");
+
+  if (params.search?.trim()) {
+    query.set("search", params.search.trim());
+  }
+
+  const response = await apiRequest<
+    PaginatedApiResponse<AdminCategory[], AdminCategoriesPagination>
+  >(`${API_ENDPOINTS.ADMIN.CATEGORIES}?${query.toString()}`, {
+    method: "GET",
+  });
+
+  return {
+    categories: response.data,
+    pagination: response.pagination,
+  };
+}
+
+// ==========================================
+// Create Category
+// ==========================================
+
+export async function createAdminCategory(
+  input: CreateCategoryInput,
+): Promise<AdminCategory> {
+  const formData = new FormData();
+
+  formData.append("name", input.name);
+
+  if (input.description !== undefined) {
+    formData.append("description", input.description);
+  }
+
+  if (input.image) {
+    formData.append("image", input.image);
+  }
+
+  const response = await apiRequest<ApiResponse<AdminCategory>>(
+    API_ENDPOINTS.ADMIN.CATEGORIES,
+    {
+      method: "POST",
+      body: formData,
+    },
+  );
+
+  return response.data;
+}
+
+// ==========================================
+// Update Category
+// ==========================================
+
+export async function updateAdminCategory(
+  categoryId: string,
+  input: UpdateCategoryInput,
+): Promise<AdminCategory> {
+  const formData = new FormData();
+
+  if (input.name !== undefined) {
+    formData.append("name", input.name);
+  }
+
+  if (input.description !== undefined) {
+    formData.append("description", input.description);
+  }
+
+  if (input.image) {
+    formData.append("image", input.image);
+  }
+
+  const response = await apiRequest<ApiResponse<AdminCategory>>(
+    API_ENDPOINTS.ADMIN.CATEGORY_BY_ID(categoryId),
+    {
+      method: "PATCH",
+      body: formData,
+    },
+  );
+
+  return response.data;
+}
+
+// ==========================================
+// Activate / Deactivate Category
+// ==========================================
+
+export async function updateAdminCategoryStatus(
+  categoryId: string,
+  isActive: boolean,
+): Promise<AdminCategory> {
+  const response = await apiRequest<ApiResponse<AdminCategory>>(
+    API_ENDPOINTS.ADMIN.CATEGORY_STATUS(categoryId),
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    },
+  );
+
+  return response.data;
+}
+
+// ==========================================
+// Delete Category
+// ==========================================
+
+export async function deleteAdminCategory(categoryId: string): Promise<void> {
+  await apiRequest<ApiResponse<{ id: string; message: string }>>(
+    API_ENDPOINTS.ADMIN.CATEGORY_BY_ID(categoryId),
+    {
+      method: "DELETE",
+    },
+  );
 }

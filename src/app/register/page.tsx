@@ -74,6 +74,10 @@ export default function RegisterPage() {
   const passwordsMatch =
     confirmPassword.length > 0 && password === confirmPassword;
 
+  // ==========================================
+  // REGISTER
+  // ==========================================
+
   const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
@@ -113,6 +117,11 @@ export default function RegisterPage() {
         email: email.trim().toLowerCase(),
         password,
         accountType,
+
+        // Required by the currently inferred Better Auth client type.
+        // Backend databaseHooks remains responsible for the final values.
+        role: accountType === "SELLER" ? "SELLER" : "USER",
+        sellerStatus: accountType === "SELLER" ? "PENDING" : "NOT_APPLICABLE",
       });
 
       if (error) {
@@ -281,6 +290,7 @@ export default function RegisterPage() {
 
                     <div>
                       <p className="text-sm font-bold text-[#172B3A]">Buyer</p>
+
                       <p className="mt-0.5 text-[11px] text-[#879197]">
                         Shop products
                       </p>
@@ -311,6 +321,7 @@ export default function RegisterPage() {
 
                     <div>
                       <p className="text-sm font-bold text-[#172B3A]">Seller</p>
+
                       <p className="mt-0.5 text-[11px] text-[#879197]">
                         Sell products
                       </p>
@@ -441,8 +452,7 @@ export default function RegisterPage() {
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E2E0D8]">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          passwordRules.filter((rule) => rule.valid).length ===
-                          5
+                          passwordRules.every((rule) => rule.valid)
                             ? "bg-green-600"
                             : "bg-[#E47B5D]"
                         }`}
@@ -564,6 +574,7 @@ export default function RegisterPage() {
             </p>
 
             {/* Security note */}
+
             <div className="mt-8 flex items-start justify-center gap-2 text-center">
               <ShieldCheck
                 size={15}
