@@ -4,7 +4,20 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Menu, Recycle, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  Menu,
+  Recycle,
+  Search,
+  X,
+  ChevronDown,
+  LayoutDashboard,
+  Settings,
+  LogOut,
+  UserRound,
+} from "lucide-react";
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -17,10 +30,44 @@ const navLinks = [
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const router = useRouter();
   const pathname = usePathname();
+
+  const { data: session, isPending } = authClient.useSession();
+
+  const user = session?.user;
+  const role = user?.role?.toUpperCase();
+  const sellerStatus = user?.sellerStatus?.toUpperCase();
+
+  const dashboardHref =
+    role === "ADMIN"
+      ? "/dashboard/admin"
+      : role === "SELLER"
+        ? sellerStatus === "APPROVED"
+          ? "/dashboard/seller"
+          : "/seller-status"
+        : "/dashboard/buyer";
+
+  const profileHref =
+    role === "SELLER"
+      ? "/dashboard/seller/settings"
+      : role === "ADMIN"
+        ? "/dashboard/admin"
+        : "/dashboard/buyer/profile";
+
+  const userName = user?.name || "ReLoop User";
+  const userEmail = user?.email || "";
+  const initials = userName
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,7 +84,139 @@ export default function Navbar() {
   function closeMenus() {
     setMenuOpen(false);
     setSearchOpen(false);
+    setProfileOpen(false);
   }
+
+  async function handleLogout() {
+    try {
+      setIsLoggingOut(true);
+
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        toast.error(error.message || "Logout failed. Please try again.");
+        return;
+      }
+
+      closeMenus();
+      toast.success("You have been logged out successfully.");
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Logout error:", error);
+      toast.error("Something went wrong while logging out.");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
+
+  const profileDropdown = user && (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setProfileOpen((open) => !open);
+          setMenuOpen(false);
+          setSearchOpen(false);
+        }}
+        aria-label="Open profile menu"
+        aria-expanded={profileOpen}
+        className="flex items-center gap-2 rounded-full border border-[#172B3A]/10 bg-white p-1.5 pr-3 transition hover:border-[#172B3A]/30"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D7F36B] text-xs font-bold text-[#172B3A]">
+          {initials || "U"}
+        </span>
+
+        <span className="hidden max-w-[100px] truncate text-sm font-semibold text-[#172B3A] xl:block">
+          {userName.split(" ")[0]}
+        </span>
+
+        <ChevronDown
+          size={15}
+          className={`text-[#64717A] transition-transform ${
+            profileOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {profileOpen && (
+          <>
+            <button
+              type="button"
+              aria-label="Close profile menu"
+              onClick={() => setProfileOpen(false)}
+              className="fixed inset-0 z-40 cursor-default"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.97 }}
+              transition={{ duration: 0.16 }}
+              className="absolute right-0 top-full z-50 mt-3 w-[260px] overflow-hidden rounded-2xl border border-[#172B3A]/10 bg-white shadow-xl"
+            >
+              <div className="border-b border-[#172B3A]/10 bg-[#F6F4EE] p-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D7F36B] text-sm font-bold text-[#172B3A]">
+                    {initials || "U"}
+                  </span>
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-[#172B3A]">
+                      {userName}
+                    </p>
+                    <p className="truncate text-xs text-[#64717A]">
+                      {userEmail}
+                    </p>
+                    <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-[#E47B5D]">
+                      {role || "USER"}
+                      {role === "SELLER" && sellerStatus !== "APPROVED"
+                        ? ` · ${sellerStatus || "PENDING"}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-2">
+                <Link
+                  href={dashboardHref}
+                  onClick={closeMenus}
+                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#172B3A] transition hover:bg-[#F6F4EE]"
+                >
+                  <LayoutDashboard size={18} />
+                  Dashboard
+                </Link>
+
+                <Link
+                  href={profileHref}
+                  onClick={closeMenus}
+                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#172B3A] transition hover:bg-[#F6F4EE]"
+                >
+                  <Settings size={18} />
+                  Profile & Settings
+                </Link>
+
+                <div className="my-2 h-px bg-[#172B3A]/10" />
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] transition hover:bg-red-50 disabled:opacity-50"
+                >
+                  <LogOut size={18} />
+                  {isLoggingOut ? "Logging out..." : "Logout"}
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#172B3A]/10 bg-[#F6F4EE]/95 backdrop-blur-xl">
@@ -62,7 +241,7 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop and tablet navigation */}
+        {/* Desktop Navigation */}
         <nav className="hidden items-center gap-4 md:flex lg:gap-7">
           {navLinks.map((link) => {
             const active =
@@ -85,7 +264,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Desktop search */}
+        {/* Desktop Search */}
         <form
           onSubmit={handleSearch}
           className="hidden w-full max-w-[230px] items-center rounded-full border border-[#172B3A]/10 bg-white px-3 py-2 lg:flex"
@@ -102,30 +281,41 @@ export default function Navbar() {
           </button>
         </form>
 
-        {/* Desktop authentication */}
+        {/* Desktop Authentication */}
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          <Link
-            href="/login"
-            className="text-sm font-semibold text-[#172B3A] transition hover:text-[#E47B5D]"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/register"
-            className="rounded-full bg-[#172B3A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#294456]"
-          >
-            Sign up
-          </Link>
+          {isPending ? (
+            <div className="h-10 w-24 animate-pulse rounded-full bg-[#172B3A]/10" />
+          ) : user ? (
+            profileDropdown
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-semibold text-[#172B3A] transition hover:text-[#E47B5D]"
+              >
+                Log in
+              </Link>
+
+              <Link
+                href="/register"
+                className="rounded-full bg-[#172B3A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#294456]"
+              >
+                Sign up
+              </Link>
+            </>
+          )}
         </div>
 
-        {/* Tablet and mobile actions */}
+        {/* Tablet and Mobile Actions */}
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
-          {/* Search button: stays outside hamburger */}
+          {!isPending && user && profileDropdown}
+
           <button
             type="button"
             onClick={() => {
               setSearchOpen((open) => !open);
               setMenuOpen(false);
+              setProfileOpen(false);
             }}
             aria-label="Toggle search"
             aria-expanded={searchOpen}
@@ -134,12 +324,12 @@ export default function Navbar() {
             {searchOpen ? <X size={19} /> : <Search size={19} />}
           </button>
 
-          {/* Hamburger */}
           <button
             type="button"
             onClick={() => {
               setMenuOpen((open) => !open);
               setSearchOpen(false);
+              setProfileOpen(false);
             }}
             aria-label="Toggle navigation menu"
             aria-expanded={menuOpen}
@@ -150,7 +340,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Tablet/mobile search popup */}
+      {/* Tablet and Mobile Search */}
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -184,7 +374,7 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* Mobile navigation menu */}
+      {/* Mobile Navigation */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -216,21 +406,58 @@ export default function Navbar() {
                 );
               })}
 
-              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[#172B3A]/10 pt-4">
-                <Link
-                  href="/login"
-                  onClick={closeMenus}
-                  className="rounded-full border border-[#172B3A]/20 px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
-                >
-                  Log in
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={closeMenus}
-                  className="rounded-full bg-[#172B3A] px-4 py-2.5 text-center text-sm font-semibold text-white"
-                >
-                  Get Started
-                </Link>
+              <div className="mt-3 border-t border-[#172B3A]/10 pt-4">
+                {isPending ? (
+                  <div className="h-10 animate-pulse rounded-full bg-[#172B3A]/10" />
+                ) : user ? (
+                  <div className="space-y-2">
+                    <Link
+                      href={dashboardHref}
+                      onClick={closeMenus}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#172B3A] hover:bg-white"
+                    >
+                      <LayoutDashboard size={18} />
+                      Dashboard
+                    </Link>
+
+                    <Link
+                      href={profileHref}
+                      onClick={closeMenus}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#172B3A] hover:bg-white"
+                    >
+                      <UserRound size={18} />
+                      Profile & Settings
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      disabled={isLoggingOut}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] hover:bg-red-50"
+                    >
+                      <LogOut size={18} />
+                      {isLoggingOut ? "Logging out..." : "Logout"}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link
+                      href="/login"
+                      onClick={closeMenus}
+                      className="rounded-full border border-[#172B3A]/20 px-4 py-2.5 text-center text-sm font-semibold text-[#172B3A]"
+                    >
+                      Log in
+                    </Link>
+
+                    <Link
+                      href="/register"
+                      onClick={closeMenus}
+                      className="rounded-full bg-[#172B3A] px-4 py-2.5 text-center text-sm font-semibold text-white"
+                    >
+                      Get Started
+                    </Link>
+                  </div>
+                )}
               </div>
             </nav>
           </motion.div>
