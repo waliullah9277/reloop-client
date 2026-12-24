@@ -145,8 +145,13 @@ export const adminNavItems: DashboardNavItem[] = [
     icon: Package,
   },
   {
-    label: "Orders & Payments",
+    label: "Orders Management",
     href: "/dashboard/admin/orders",
+    icon: ShoppingBag,
+  },
+  {
+    label: "Payment Transactions",
+    href: "/dashboard/admin/orders/payments",
     icon: CreditCard,
   },
   {

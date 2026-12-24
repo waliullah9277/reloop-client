@@ -24,6 +24,14 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}`,
     LISTING_STATUS: (id: string) =>
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}/status`,
+
+    ORDERS: `${API_BASE_URL}/api/admin/orders`,
+    ORDER_SUMMARY: `${API_BASE_URL}/api/admin/orders/summary`,
+    ORDER_BY_ID: (orderId: string) =>
+      `${API_BASE_URL}/api/admin/orders/${encodeURIComponent(orderId)}`,
+    PAYMENTS: `${API_BASE_URL}/api/admin/orders/payments`,
+    PAYMENT_BY_ID: (paymentId: string) =>
+      `${API_BASE_URL}/api/admin/orders/payments/${encodeURIComponent(paymentId)}`,
   },
 
   SELLER_APPLICATIONS: {
