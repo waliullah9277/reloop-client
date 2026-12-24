@@ -10,13 +10,13 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CreditCard,
   MapPin,
   Package,
   ShieldCheck,
   ShoppingBag,
   Star,
   Store,
-  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,7 +28,14 @@ import {
   type ListingReview,
   type ListingReviewsResponse,
 } from "@/services/listing.service";
+
 import { authClient } from "@/lib/auth-client";
+
+import WishlistButton from "@/components/wishlist/wishlist-button";
+
+/* -------------------------------------------------------
+   HELPERS
+------------------------------------------------------- */
 
 function formatPrice(price: number) {
   return `৳ ${price.toLocaleString("en-BD")}`;
@@ -59,6 +66,10 @@ function formatDate(date: string) {
   });
 }
 
+/* -------------------------------------------------------
+   RATING STARS
+------------------------------------------------------- */
+
 function RatingStars({ rating, size = 16 }: { rating: number; size?: number }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -77,8 +88,13 @@ function RatingStars({ rating, size = 16 }: { rating: number; size?: number }) {
   );
 }
 
+/* -------------------------------------------------------
+   PRODUCT REVIEWS
+------------------------------------------------------- */
+
 function ProductReviews({ listingId }: { listingId: string }) {
   const [data, setData] = useState<ListingReviewsResponse["data"] | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
 
@@ -116,6 +132,7 @@ function ProductReviews({ listingId }: { listingId: string }) {
       id="product-reviews"
       className="mt-10 rounded-3xl border border-[#E2E0D8] bg-white p-5 sm:p-8"
     >
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#E47B5D]">
@@ -147,6 +164,7 @@ function ProductReviews({ listingId }: { listingId: string }) {
         )}
       </div>
 
+      {/* Loading */}
       {loading ? (
         <div className="mt-7 space-y-4">
           {[1, 2, 3].map((item) => (
@@ -161,6 +179,7 @@ function ProductReviews({ listingId }: { listingId: string }) {
           ))}
         </div>
       ) : !data || data.rating.totalReviews === 0 ? (
+        /* Empty State */
         <div className="mt-7 rounded-2xl bg-[#F6F4EE] px-5 py-12 text-center">
           <Star size={34} className="mx-auto text-[#C4C8C8]" />
 
@@ -192,6 +211,7 @@ function ProductReviews({ listingId }: { listingId: string }) {
                   <div key={star} className="flex items-center gap-3">
                     <div className="flex w-12 shrink-0 items-center gap-1 text-sm font-medium text-[#65717A]">
                       {star}
+
                       <Star
                         size={13}
                         className="fill-[#E8A23A] text-[#E8A23A]"
@@ -250,6 +270,7 @@ function ProductReviews({ listingId }: { listingId: string }) {
 
                   <div className="flex items-center gap-1">
                     <RatingStars rating={review.rating} size={14} />
+
                     <span className="ml-1 text-xs font-bold text-[#172B3A]">
                       {review.rating}/5
                     </span>
@@ -303,6 +324,10 @@ function ProductReviews({ listingId }: { listingId: string }) {
   );
 }
 
+/* -------------------------------------------------------
+   PRODUCT DETAILS CONTENT
+------------------------------------------------------- */
+
 function ProductDetailsContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -341,6 +366,10 @@ function ProductDetailsContent() {
     fetchListing();
   }, [fetchListing]);
 
+  /* -------------------------------------------------------
+     BUY NOW
+  ------------------------------------------------------- */
+
   async function handleBuyNow() {
     if (!listing || buyLoading) return;
 
@@ -353,6 +382,7 @@ function ProductDetailsContent() {
           ? "This product has already been sold."
           : "This product is currently reserved.",
       );
+
       return;
     }
 
@@ -365,6 +395,7 @@ function ProductDetailsContent() {
         const callbackUrl = `/checkout/${listing.id}`;
 
         router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+
         return;
       }
 
@@ -389,6 +420,10 @@ function ProductDetailsContent() {
     }
   }
 
+  /* -------------------------------------------------------
+     LOADING STATE
+  ------------------------------------------------------- */
+
   if (loading) {
     return (
       <main className="min-h-screen bg-[#F6F4EE] px-4 py-12">
@@ -410,6 +445,10 @@ function ProductDetailsContent() {
       </main>
     );
   }
+
+  /* -------------------------------------------------------
+     NOT FOUND
+  ------------------------------------------------------- */
 
   if (!listing) {
     return (
@@ -437,6 +476,10 @@ function ProductDetailsContent() {
     );
   }
 
+  /* -------------------------------------------------------
+     PRODUCT DATA
+  ------------------------------------------------------- */
+
   const images = listing.images?.length ? listing.images : [];
 
   const activeImage =
@@ -444,10 +487,16 @@ function ProductDetailsContent() {
 
   const isSold = listing.availability === "SOLD";
   const isReserved = listing.availability === "RESERVED";
+
   const cannotBuy = isSold || isReserved;
+
+  /* -------------------------------------------------------
+     MAIN UI
+  ------------------------------------------------------- */
 
   return (
     <main className="min-h-screen bg-[#F6F4EE]">
+      {/* Breadcrumb */}
       <section className="border-b border-[#172B3A]/10 bg-white px-4 py-5 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl items-center gap-2 text-sm text-[#849098]">
           <Link href="/" className="hover:text-[#E47B5D]">
@@ -468,6 +517,7 @@ function ProductDetailsContent() {
         </div>
       </section>
 
+      {/* Product Details */}
       <section className="px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <Link
@@ -479,9 +529,13 @@ function ProductDetailsContent() {
           </Link>
 
           <div className="grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-            {/* Product Gallery */}
+            {/* -------------------------------------------------------
+               PRODUCT GALLERY
+            ------------------------------------------------------- */}
+
             <div>
               <div className="relative aspect-square overflow-hidden rounded-3xl border border-[#E2E0D8] bg-white">
+                {/* Main Image */}
                 {activeImage ? (
                   <Image
                     src={activeImage}
@@ -498,8 +552,9 @@ function ProductDetailsContent() {
                   </div>
                 )}
 
+                {/* Listing Status */}
                 <span
-                  className={`absolute left-4 top-4 rounded-full px-4 py-2 text-xs font-bold ${
+                  className={`absolute left-4 top-4 z-10 rounded-full px-4 py-2 text-xs font-bold ${
                     isSold
                       ? "bg-red-100 text-red-700"
                       : isReserved
@@ -513,8 +568,12 @@ function ProductDetailsContent() {
                       ? "RESERVED"
                       : "Approved Listing"}
                 </span>
+
+                {/* Wishlist Button */}
+                <WishlistButton listingId={listing.id} disabled={cannotBuy} />
               </div>
 
+              {/* Thumbnail Images */}
               {images.length > 1 && (
                 <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
                   {images.map((image, index) => {
@@ -546,7 +605,10 @@ function ProductDetailsContent() {
               )}
             </div>
 
-            {/* Product Information */}
+            {/* -------------------------------------------------------
+               PRODUCT INFORMATION
+            ------------------------------------------------------- */}
+
             <div className="rounded-3xl border border-[#E2E0D8] bg-white p-5 sm:p-8">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E47B5D]">
                 {listing.categoryName}
@@ -556,6 +618,7 @@ function ProductDetailsContent() {
                 {listing.title}
               </h1>
 
+              {/* Price and Condition */}
               <div className="mt-5 flex flex-wrap items-center gap-3">
                 <span className="text-3xl font-bold text-[#172B3A]">
                   {formatPrice(listing.price)}
@@ -566,6 +629,7 @@ function ProductDetailsContent() {
                 </span>
               </div>
 
+              {/* Location and Condition */}
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="rounded-xl bg-[#F6F4EE] p-4">
                   <MapPin size={18} className="text-[#E47B5D]" />
@@ -588,6 +652,7 @@ function ProductDetailsContent() {
                 </div>
               </div>
 
+              {/* Description */}
               <div className="mt-7 border-t border-[#EAE8E0] pt-6">
                 <h2 className="font-heading text-lg font-bold text-[#172B3A]">
                   Product Description
@@ -622,7 +687,10 @@ function ProductDetailsContent() {
                 </div>
               </div>
 
-              {/* Buy Now */}
+              {/* -------------------------------------------------------
+                 BUY NOW
+              ------------------------------------------------------- */}
+
               {cannotBuy ? (
                 <div
                   className={`mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold ${
@@ -632,6 +700,7 @@ function ProductDetailsContent() {
                   }`}
                 >
                   <Package size={18} />
+
                   {isSold ? "This Product Has Been Sold" : "Currently Reserved"}
                 </div>
               ) : (
@@ -647,6 +716,7 @@ function ProductDetailsContent() {
                 </button>
               )}
 
+              {/* Payment Information */}
               <div className="mt-5 grid grid-cols-2 gap-3 text-xs text-[#65717A]">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={16} className="text-[#72958B]" />
@@ -654,8 +724,8 @@ function ProductDetailsContent() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Truck size={16} className="text-[#72958B]" />
-                  Cash on delivery
+                  <CreditCard size={16} className="text-[#72958B]" />
+                  Stripe payment
                 </div>
               </div>
 
@@ -667,13 +737,20 @@ function ProductDetailsContent() {
             </div>
           </div>
 
-          {/* Only reviews for this listing */}
+          {/* -------------------------------------------------------
+             PRODUCT REVIEWS
+          ------------------------------------------------------- */}
+
           <ProductReviews listingId={listingId} />
         </div>
       </section>
     </main>
   );
 }
+
+/* -------------------------------------------------------
+   PAGE
+------------------------------------------------------- */
 
 export default function ProductDetailsPage() {
   return (

@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
 
 import SiteLayout from "@/components/layout/site-layout";
+import { WishlistProvider } from "@/components/wishlist/wishlist-provider";
 
 import "./globals.css";
 
@@ -53,7 +54,9 @@ export default function RootLayout({
       className={`${jakarta.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="min-h-screen font-sans">
-        <SiteLayout>{children}</SiteLayout>
+        <WishlistProvider>
+          <SiteLayout>{children}</SiteLayout>
+        </WishlistProvider>
 
         <Toaster position="top-right" richColors closeButton duration={3500} />
       </body>

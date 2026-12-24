@@ -33,6 +33,8 @@ import {
   type PublicCategory,
 } from "@/services/admin.service";
 
+import WishlistButton from "@/components/wishlist/wishlist-button";
+
 const CONDITION_OPTIONS: {
   label: string;
   value: ListingCondition | "ALL";
@@ -645,7 +647,7 @@ export default function ProductsPage() {
                           duration: 0.35,
                           delay: index * 0.04,
                         }}
-                        className="group min-w-0 overflow-hidden rounded-xl border border-[#172B3A]/10 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+                        className="group relative min-w-0 overflow-hidden rounded-xl border border-[#172B3A]/10 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
                       >
                         <Link
                           href={`/products/${listing.id}`}
@@ -715,6 +717,14 @@ export default function ProductsPage() {
                             </p>
                           </div>
                         </Link>
+
+                        <WishlistButton
+                          listingId={listing.id}
+                          disabled={
+                            listing.availability === "SOLD" ||
+                            listing.availability === "RESERVED"
+                          }
+                        />
 
                         {/* Card Footer */}
                         <div className="p-3 pt-3 sm:p-4 sm:pt-3">

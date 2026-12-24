@@ -55,25 +55,26 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/orders/${encodeURIComponent(id)}/delivered`,
   },
 
+  WISHLIST: {
+    BASE: `${API_BASE_URL}/api/wishlist`,
+    ITEM: (listingId: string) =>
+      `${API_BASE_URL}/api/wishlist/${encodeURIComponent(listingId)}`,
+  },
+
   PAYMENTS: {
     PREPARE_CHECKOUT: (listingId: string) =>
       `${API_BASE_URL}/api/payments/prepare/${encodeURIComponent(listingId)}`,
-
     CHECKOUT_SESSION: `${API_BASE_URL}/api/payments/checkout-session`,
-
     SESSION_STATUS: (sessionId: string) =>
       `${API_BASE_URL}/api/payments/session/${encodeURIComponent(sessionId)}`,
-
     CANCEL_SESSION: `${API_BASE_URL}/api/payments/cancel-session`,
   },
 
   REVIEWS: {
     BASE: `${API_BASE_URL}/api/reviews`,
     MY_REVIEWS: `${API_BASE_URL}/api/reviews/my-reviews`,
-
     ORDER_STATUS: (orderId: string) =>
       `${API_BASE_URL}/api/reviews/order/${encodeURIComponent(orderId)}/status`,
-
     SELLER_REVIEWS: (sellerId: string) =>
       `${API_BASE_URL}/api/sellers/${encodeURIComponent(sellerId)}/reviews`,
   },
