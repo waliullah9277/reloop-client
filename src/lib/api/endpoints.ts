@@ -3,6 +3,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 export const API_ENDPOINTS = {
   ADMIN: {
     DASHBOARD_STATS: `${API_BASE_URL}/api/admin/dashboard/stats`,
+
     USERS: `${API_BASE_URL}/api/admin/users`,
     USER_BAN: (userId: string) =>
       `${API_BASE_URL}/api/admin/users/${encodeURIComponent(userId)}/ban`,
@@ -38,6 +39,8 @@ export const API_ENDPOINTS = {
     REVIEW_SUMMARY: `${API_BASE_URL}/api/admin/reviews/summary`,
     REVIEW_BY_ID: (reviewId: string) =>
       `${API_BASE_URL}/api/admin/reviews/${encodeURIComponent(reviewId)}`,
+
+    REPORTS: `${API_BASE_URL}/api/admin/reports`,
   },
 
   SELLER_APPLICATIONS: {
