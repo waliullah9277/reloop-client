@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+
 import Navbar from "@/components/layout/navbar";
 import Footer from "@/components/layout/footer";
+
+import AIShoppingAssistant from "@/components/ai/ai-shopping-assistant";
 
 export default function SiteLayout({
   children,
@@ -9,7 +12,7 @@ export default function SiteLayout({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F4EE]">
-      {/* Sticky Navbar */}
+      {/* Global Navbar */}
       <div className="sticky top-0 z-50 shrink-0">
         <Suspense
           fallback={
@@ -20,11 +23,14 @@ export default function SiteLayout({
         </Suspense>
       </div>
 
-      {/* Page Content */}
+      {/* Main Application Pages */}
       <main className="flex flex-1 flex-col">{children}</main>
 
-      {/* Normal Footer */}
+      {/* Global Footer */}
       <Footer />
+
+      {/* Global ReLoop AI Shopping Assistant */}
+      <AIShoppingAssistant />
     </div>
   );
 }
