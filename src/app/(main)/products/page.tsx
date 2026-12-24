@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+
 import {
   Search,
   SlidersHorizontal,
@@ -16,6 +17,7 @@ import {
   X,
   ArrowRight,
 } from "lucide-react";
+
 import { motion } from "motion/react";
 import { toast } from "sonner";
 
@@ -35,6 +37,10 @@ import {
 
 import WishlistButton from "@/components/wishlist/wishlist-button";
 
+/* -------------------------------------------------------
+   FILTER OPTIONS
+------------------------------------------------------- */
+
 const CONDITION_OPTIONS: {
   label: string;
   value: ListingCondition | "ALL";
@@ -46,10 +52,14 @@ const CONDITION_OPTIONS: {
   { label: "Fair", value: "FAIR" },
 ];
 
-const SORT_OPTIONS: { label: string; value: ListingSort }[] = [
+const SORT_OPTIONS: {
+  label: string;
+  value: ListingSort;
+}[] = [
   { label: "Newest First", value: "NEWEST" },
   { label: "Price: Low to High", value: "PRICE_LOW" },
   { label: "Price: High to Low", value: "PRICE_HIGH" },
+  { label: "Most Popular", value: "POPULAR" },
 ];
 
 const INITIAL_PAGINATION: PublicListingsPagination = {
@@ -58,6 +68,10 @@ const INITIAL_PAGINATION: PublicListingsPagination = {
   total: 0,
   totalPages: 0,
 };
+
+/* -------------------------------------------------------
+   HELPERS
+------------------------------------------------------- */
 
 function formatPrice(price: number) {
   return `৳ ${price.toLocaleString("en-BD")}`;
@@ -74,6 +88,30 @@ function formatCondition(condition: ListingCondition) {
   return labels[condition] || condition;
 }
 
+function updateQueryParameter(
+  router: ReturnType<typeof useRouter>,
+  key: string,
+  value: string,
+) {
+  const params = new URLSearchParams(window.location.search);
+
+  if (value) {
+    params.set(key, value);
+  } else {
+    params.delete(key);
+  }
+
+  const query = params.toString();
+
+  router.replace(query ? `/products?${query}` : "/products", {
+    scroll: false,
+  });
+}
+
+/* -------------------------------------------------------
+   PRODUCTS PAGE
+------------------------------------------------------- */
+
 export default function ProductsPage() {
   const router = useRouter();
 
@@ -84,25 +122,53 @@ export default function ProductsPage() {
   const [categoryLoading, setCategoryLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Search
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
 
+  // Category and condition
   const [categoryId, setCategoryId] = useState("");
   const [condition, setCondition] = useState<ListingCondition | "ALL">("ALL");
 
+  // Price
   const [minPriceInput, setMinPriceInput] = useState("");
   const [maxPriceInput, setMaxPriceInput] = useState("");
 
   const [minPrice, setMinPrice] = useState<number | undefined>();
   const [maxPrice, setMaxPrice] = useState<number | undefined>();
 
+  // Location
+  const [locationInput, setLocationInput] = useState("");
+  const [location, setLocation] = useState("");
+
+  // Sorting and pagination
   const [sort, setSort] = useState<ListingSort>("NEWEST");
   const [page, setPage] = useState(1);
 
   const [pagination, setPagination] =
     useState<PublicListingsPagination>(INITIAL_PAGINATION);
 
-  // Load active categories.
+  /* -------------------------------------------------------
+     INITIALIZE URL SEARCH PARAMETERS
+  ------------------------------------------------------- */
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    const initialSearch = params.get("search") || "";
+    const initialLocation = params.get("location") || "";
+
+    setSearchInput(initialSearch);
+    setSearch(initialSearch);
+
+    setLocationInput(initialLocation);
+    setLocation(initialLocation);
+  }, []);
+
+  /* -------------------------------------------------------
+     LOAD ACTIVE CATEGORIES
+  ------------------------------------------------------- */
+
   useEffect(() => {
     let isMounted = true;
 
@@ -113,9 +179,8 @@ export default function ProductsPage() {
         if (isMounted) {
           setCategories(data);
 
-          const categorySlug = new URLSearchParams(window.location.search).get(
-            "category",
-          );
+          const params = new URLSearchParams(window.location.search);
+          const categorySlug = params.get("category");
 
           if (categorySlug) {
             const matchedCategory = data.find(
@@ -144,7 +209,10 @@ export default function ProductsPage() {
     };
   }, []);
 
-  // Fetch public listings.
+  /* -------------------------------------------------------
+     FETCH PUBLIC LISTINGS
+  ------------------------------------------------------- */
+
   const fetchListings = useCallback(async () => {
     try {
       setLoading(true);
@@ -159,6 +227,7 @@ export default function ProductsPage() {
         sort,
         minPrice,
         maxPrice,
+        location,
       };
 
       const response = await getPublicListings(params);
@@ -169,6 +238,7 @@ export default function ProductsPage() {
       console.error("Failed to fetch public listings:", error);
 
       setListings([]);
+
       setError(
         error instanceof Error
           ? error.message
@@ -177,24 +247,56 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, categoryId, condition, sort, minPrice, maxPrice]);
+  }, [page, search, categoryId, condition, sort, minPrice, maxPrice, location]);
 
   useEffect(() => {
     fetchListings();
   }, [fetchListings]);
 
-  // Search submission.
+  /* -------------------------------------------------------
+     SEARCH SUBMISSION
+  ------------------------------------------------------- */
+
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const nextSearch = searchInput.trim();
+
     setPage(1);
-    setSearch(searchInput.trim());
+    setSearch(nextSearch);
+
+    updateQueryParameter(router, "search", nextSearch);
   }
 
-  // Apply price filters.
+  /* -------------------------------------------------------
+     LOCATION FILTER
+  ------------------------------------------------------- */
+
+  function handleLocationFilter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const nextLocation = locationInput.trim();
+
+    if (nextLocation.length > 100) {
+      toast.error("Location cannot exceed 100 characters.");
+      return;
+    }
+
+    setPage(1);
+    setLocation(nextLocation);
+
+    updateQueryParameter(router, "location", nextLocation);
+  }
+
+  /* -------------------------------------------------------
+     PRICE FILTER
+  ------------------------------------------------------- */
+
   function handlePriceFilter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const min = minPriceInput.trim() ? Number(minPriceInput) : undefined;
+
     const max = maxPriceInput.trim() ? Number(maxPriceInput) : undefined;
 
     if (
@@ -215,28 +317,49 @@ export default function ProductsPage() {
     setMaxPrice(max);
   }
 
-  // Clear all filters.
+  /* -------------------------------------------------------
+     CLEAR ALL FILTERS
+  ------------------------------------------------------- */
+
   function clearFilters() {
     setSearchInput("");
     setSearch("");
+
     setCategoryId("");
     setCondition("ALL");
+
     setMinPriceInput("");
     setMaxPriceInput("");
+
     setMinPrice(undefined);
     setMaxPrice(undefined);
+
+    setLocationInput("");
+    setLocation("");
+
     setSort("NEWEST");
     setPage(1);
 
-    router.replace("/products", { scroll: false });
+    router.replace("/products", {
+      scroll: false,
+    });
   }
+
+  /* -------------------------------------------------------
+     ACTIVE FILTER CHECK
+  ------------------------------------------------------- */
 
   const hasActiveFilters =
     Boolean(search) ||
     Boolean(categoryId) ||
     condition !== "ALL" ||
     minPrice !== undefined ||
-    maxPrice !== undefined;
+    maxPrice !== undefined ||
+    Boolean(location);
+
+  /* -------------------------------------------------------
+     RENDER
+  ------------------------------------------------------- */
 
   return (
     <main className="min-h-screen bg-[#F6F4EE]">
@@ -407,7 +530,10 @@ export default function ProductsPage() {
               </div>
 
               {/* Price Filter */}
-              <form onSubmit={handlePriceFilter} className="pt-5">
+              <form
+                onSubmit={handlePriceFilter}
+                className="border-b border-[#172B3A]/10 py-5"
+              >
                 <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#172B3A]">
                   Price Range
                 </h3>
@@ -437,6 +563,30 @@ export default function ProductsPage() {
                   className="mt-3 h-10 w-full rounded-lg bg-[#172B3A] text-xs font-semibold text-white transition hover:bg-[#D7F36B] hover:text-[#172B3A]"
                 >
                   Apply Price
+                </button>
+              </form>
+
+              {/* Location Filter */}
+              <form onSubmit={handleLocationFilter} className="pt-5">
+                <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#172B3A]">
+                  <MapPin size={14} className="text-[#E47B5D]" />
+                  Location
+                </h3>
+
+                <input
+                  type="text"
+                  value={locationInput}
+                  maxLength={100}
+                  onChange={(event) => setLocationInput(event.target.value)}
+                  placeholder="e.g. Dhaka, Chattogram"
+                  className="h-10 w-full rounded-lg border border-[#172B3A]/10 px-3 text-xs text-[#172B3A] outline-none transition placeholder:text-[#A0A9AE] focus:border-[#E47B5D]"
+                />
+
+                <button
+                  type="submit"
+                  className="mt-3 h-10 w-full rounded-lg bg-[#172B3A] text-xs font-semibold text-white transition hover:bg-[#D7F36B] hover:text-[#172B3A]"
+                >
+                  Apply Location
                 </button>
               </form>
             </aside>
@@ -491,6 +641,8 @@ export default function ProductsPage() {
                           setSearch("");
                           setSearchInput("");
                           setPage(1);
+
+                          updateQueryParameter(router, "search", "");
                         }}
                         aria-label="Remove search filter"
                       >
@@ -503,6 +655,7 @@ export default function ProductsPage() {
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-[#172B3A]">
                       {categories.find((item) => item.id === categoryId)
                         ?.name || "Category"}
+
                       <button
                         type="button"
                         onClick={() => {
@@ -519,6 +672,7 @@ export default function ProductsPage() {
                   {condition !== "ALL" && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-[#172B3A]">
                       {formatCondition(condition)}
+
                       <button
                         type="button"
                         onClick={() => {
@@ -545,6 +699,26 @@ export default function ProductsPage() {
                           setPage(1);
                         }}
                         aria-label="Remove price filter"
+                      >
+                        <X size={13} />
+                      </button>
+                    </span>
+                  )}
+
+                  {location && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-[#172B3A]">
+                      <MapPin size={12} />
+                      Location: {location}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLocation("");
+                          setLocationInput("");
+                          setPage(1);
+
+                          updateQueryParameter(router, "location", "");
+                        }}
+                        aria-label="Remove location filter"
                       >
                         <X size={13} />
                       </button>
@@ -707,6 +881,7 @@ export default function ProductsPage() {
 
                             <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#849098]">
                               <MapPin size={12} className="shrink-0" />
+
                               <span className="truncate">
                                 {listing.location}
                               </span>
@@ -748,6 +923,7 @@ export default function ProductsPage() {
                             }`}
                           >
                             {isSold ? "View Sold Product" : "View Details"}
+
                             <ArrowRight size={14} />
                           </Link>
                         </div>
@@ -765,7 +941,11 @@ export default function ProductsPage() {
                     disabled={page <= 1}
                     onClick={() => {
                       setPage((previous) => Math.max(1, previous - 1));
-                      window.scrollTo({ top: 0, behavior: "smooth" });
+
+                      window.scrollTo({
+                        top: 0,
+                        behavior: "smooth",
+                      });
                     }}
                     className="flex h-10 items-center gap-1 rounded-lg border border-[#172B3A]/10 bg-white px-3 text-xs font-semibold text-[#172B3A] transition hover:bg-[#D7F36B] disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -793,6 +973,7 @@ export default function ProductsPage() {
                           type="button"
                           onClick={() => {
                             setPage(number);
+
                             window.scrollTo({
                               top: 0,
                               behavior: "smooth",
@@ -816,7 +997,11 @@ export default function ProductsPage() {
                       setPage((previous) =>
                         Math.min(pagination.totalPages, previous + 1),
                       );
-                      window.scrollTo({ top: 0, behavior: "smooth" });
+
+                      window.scrollTo({
+                        top: 0,
+                        behavior: "smooth",
+                      });
                     }}
                     className="flex h-10 items-center gap-1 rounded-lg border border-[#172B3A]/10 bg-white px-3 text-xs font-semibold text-[#172B3A] transition hover:bg-[#D7F36B] disabled:cursor-not-allowed disabled:opacity-40"
                   >

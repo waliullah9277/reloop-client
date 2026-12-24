@@ -3,7 +3,7 @@ import { apiRequest } from "@/lib/api/client";
 
 export type ListingCondition = "NEW" | "LIKE_NEW" | "GOOD" | "FAIR";
 
-export type ListingSort = "NEWEST" | "PRICE_LOW" | "PRICE_HIGH";
+export type ListingSort = "NEWEST" | "PRICE_LOW" | "PRICE_HIGH" | "POPULAR";
 
 export interface PublicListingImage {
   id: string;
@@ -52,6 +52,7 @@ export interface GetPublicListingsParams {
   sort?: ListingSort;
   minPrice?: number;
   maxPrice?: number;
+  location?: string;
 }
 
 export interface PublicListingsResponse {
@@ -99,22 +100,41 @@ export interface ListingReviewsResponse {
   };
 }
 
-// Get all public listings
+/* -------------------------------------------------------
+   GET ALL PUBLIC LISTINGS
+
+   All filtering, sorting and pagination are handled
+   through backend MongoDB queries.
+------------------------------------------------------- */
+
 export async function getPublicListings(
   params: GetPublicListingsParams = {},
 ): Promise<PublicListingsResponse> {
   const query = new URLSearchParams();
 
-  if (params.page) query.set("page", String(params.page));
-  if (params.limit) query.set("limit", String(params.limit));
-  if (params.search) query.set("search", params.search);
-  if (params.categoryId) query.set("categoryId", params.categoryId);
+  if (params.page !== undefined) {
+    query.set("page", String(params.page));
+  }
+
+  if (params.limit !== undefined) {
+    query.set("limit", String(params.limit));
+  }
+
+  if (params.search?.trim()) {
+    query.set("search", params.search.trim());
+  }
+
+  if (params.categoryId) {
+    query.set("categoryId", params.categoryId);
+  }
 
   if (params.condition && params.condition !== "ALL") {
     query.set("condition", params.condition);
   }
 
-  if (params.sort) query.set("sort", params.sort);
+  if (params.sort) {
+    query.set("sort", params.sort);
+  }
 
   if (params.minPrice !== undefined) {
     query.set("minPrice", String(params.minPrice));
@@ -122,6 +142,10 @@ export async function getPublicListings(
 
   if (params.maxPrice !== undefined) {
     query.set("maxPrice", String(params.maxPrice));
+  }
+
+  if (params.location?.trim()) {
+    query.set("location", params.location.trim());
   }
 
   const url = `${API_ENDPOINTS.PUBLIC.LISTINGS}?${query.toString()}`;
@@ -132,7 +156,10 @@ export async function getPublicListings(
   });
 }
 
-// Get single public listing details
+/* -------------------------------------------------------
+   GET SINGLE PUBLIC LISTING DETAILS
+------------------------------------------------------- */
+
 export async function getPublicListingById(
   listingId: string,
 ): Promise<PublicListingDetailsResponse> {
@@ -145,7 +172,10 @@ export async function getPublicListingById(
   );
 }
 
-// Get reviews for one specific listing only
+/* -------------------------------------------------------
+   GET REVIEWS FOR ONE SPECIFIC LISTING
+------------------------------------------------------- */
+
 export async function getPublicListingReviews(
   listingId: string,
   page = 1,
