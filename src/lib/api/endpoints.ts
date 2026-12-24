@@ -36,6 +36,8 @@ export const API_ENDPOINTS = {
     PAYMENTS: `${API_BASE_URL}/api/admin/orders/payments`,
     PAYMENT_BY_ID: (paymentId: string) =>
       `${API_BASE_URL}/api/admin/orders/payments/${encodeURIComponent(paymentId)}`,
+    PAYMENT_REFUND: (paymentId: string) =>
+      `${API_BASE_URL}/api/admin/orders/payments/${encodeURIComponent(paymentId)}/refund`,
 
     REVIEWS: `${API_BASE_URL}/api/admin/reviews`,
     REVIEW_SUMMARY: `${API_BASE_URL}/api/admin/reviews/summary`,

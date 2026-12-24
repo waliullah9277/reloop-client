@@ -23,15 +23,18 @@ export type AdminOrder = {
   orderNumber: string;
   status: string;
   paymentStatus: string;
+
   buyer: {
     id: string;
     name: string;
     email: string;
   };
+
   seller: {
     id: string;
     name: string;
   };
+
   product: {
     title: string;
     image: string;
@@ -39,10 +42,12 @@ export type AdminOrder = {
     categoryName: string;
     location: string;
   };
+
   quantity: number;
   unitPrice: number;
   totalAmount: number;
   currency: string;
+
   payment: {
     id: string;
     status: string;
@@ -56,6 +61,7 @@ export type AdminOrder = {
     createdAt: string | null;
     paidAt: string | null;
   };
+
   deliveryInfo: unknown;
   createdAt: string | null;
   updatedAt: string | null;
@@ -66,29 +72,48 @@ export type AdminPayment = {
   id: string;
   orderId: string;
   orderNumber: string;
+
   status: string;
+
   buyer: {
     id: string;
     name: string;
     email: string;
   };
+
   seller: {
     id: string;
     name: string;
   };
+
   product: {
     title: string;
     image: string;
   };
+
   amount: number;
   currency: string;
+
   method: string;
   provider: string;
   transactionId: string;
+
   stripeCheckoutSessionId: string;
   stripePaymentIntentId: string;
+
   createdAt: string | null;
   paidAt: string | null;
+  updatedAt: string | null;
+
+  isRefundable: boolean;
+
+  stripeRefundId: string;
+  refundStatus: string;
+  refundReason: string;
+  refundAmount: number;
+  refundCurrency: string;
+  refundRequestedAt: string | null;
+  refundedAt: string | null;
 };
 
 export type AdminOrderSummary = {
@@ -97,12 +122,16 @@ export type AdminOrderSummary = {
     paid: number;
     cancelled: number;
   };
+
   payments: {
     total: number;
     pending: number;
     paid: number;
     failed: number;
+    refunded: number;
+    refundPending: number;
   };
+
   revenue: number;
   currency: string;
   generatedAt: string;
@@ -146,10 +175,16 @@ function buildQuery(params: AdminListParams) {
   return query.toString();
 }
 
+// ==========================================
+// ADMIN: GET ALL ORDERS
+// ==========================================
+
 export async function getAdminOrders(params: AdminListParams = {}) {
   const response = await apiRequest<PaginatedResponse<AdminOrder>>(
     `${API_ENDPOINTS.ADMIN.ORDERS}?${buildQuery(params)}`,
-    { method: "GET" },
+    {
+      method: "GET",
+    },
   );
 
   return {
@@ -158,28 +193,46 @@ export async function getAdminOrders(params: AdminListParams = {}) {
   };
 }
 
+// ==========================================
+// ADMIN: GET SINGLE ORDER
+// ==========================================
+
 export async function getAdminOrderById(orderId: string) {
   const response = await apiRequest<ApiResponse<AdminOrder>>(
     API_ENDPOINTS.ADMIN.ORDER_BY_ID(orderId),
-    { method: "GET" },
+    {
+      method: "GET",
+    },
   );
 
   return response.data;
 }
+
+// ==========================================
+// ADMIN: GET ORDER SUMMARY
+// ==========================================
 
 export async function getAdminOrderSummary() {
   const response = await apiRequest<ApiResponse<AdminOrderSummary>>(
     API_ENDPOINTS.ADMIN.ORDER_SUMMARY,
-    { method: "GET" },
+    {
+      method: "GET",
+    },
   );
 
   return response.data;
 }
 
+// ==========================================
+// ADMIN: GET ALL PAYMENTS
+// ==========================================
+
 export async function getAdminPayments(params: AdminListParams = {}) {
   const response = await apiRequest<PaginatedResponse<AdminPayment>>(
     `${API_ENDPOINTS.ADMIN.PAYMENTS}?${buildQuery(params)}`,
-    { method: "GET" },
+    {
+      method: "GET",
+    },
   );
 
   return {
@@ -188,10 +241,34 @@ export async function getAdminPayments(params: AdminListParams = {}) {
   };
 }
 
+// ==========================================
+// ADMIN: GET SINGLE PAYMENT
+// ==========================================
+
 export async function getAdminPaymentById(paymentId: string) {
   const response = await apiRequest<ApiResponse<AdminPayment>>(
     API_ENDPOINTS.ADMIN.PAYMENT_BY_ID(paymentId),
-    { method: "GET" },
+    {
+      method: "GET",
+    },
+  );
+
+  return response.data;
+}
+
+// ==========================================
+// ADMIN: REFUND PAYMENT
+// ==========================================
+
+export async function refundAdminPayment(paymentId: string, reason: string) {
+  const response = await apiRequest<ApiResponse<AdminPayment>>(
+    API_ENDPOINTS.ADMIN.PAYMENT_REFUND(paymentId),
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        reason,
+      }),
+    },
   );
 
   return response.data;
