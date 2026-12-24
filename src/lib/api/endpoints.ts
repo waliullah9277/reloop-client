@@ -76,6 +76,9 @@ export const API_ENDPOINTS = {
   },
 
   BUYER: {
+    // Buyer Profile Management
+    PROFILE: `${API_BASE_URL}/api/buyer/profile`,
+
     DASHBOARD: `${API_BASE_URL}/api/orders/dashboard`,
     MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     ORDER_BY_ID: (id: string) =>
