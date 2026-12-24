@@ -35,6 +35,10 @@ export type AdminListing = {
   seller: AdminListingSeller;
   reviewedBy: string | null;
   reviewedAt: string | null;
+  isRemoved?: boolean;
+  removalReason?: string;
+  removedBy?: string | null;
+  removedAt?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 };
@@ -133,6 +137,25 @@ export async function updateAdminListingStatus(
         status,
         rejectionReason,
       }),
+    },
+  );
+
+  return response.data;
+}
+
+// ==========================================
+// Remove Listing from Marketplace (Soft Remove)
+// ==========================================
+
+export async function removeAdminListing(
+  listingId: string,
+  reason: string,
+): Promise<AdminListing> {
+  const response = await apiRequest<ApiResponse<AdminListing>>(
+    API_ENDPOINTS.ADMIN.LISTING_REMOVE(listingId),
+    {
+      method: "PATCH",
+      body: JSON.stringify({ reason }),
     },
   );
 

@@ -25,6 +25,8 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}`,
     LISTING_STATUS: (id: string) =>
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}/status`,
+    LISTING_REMOVE: (id: string) =>
+      `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}/remove`,
 
     ORDERS: `${API_BASE_URL}/api/admin/orders`,
     ORDER_SUMMARY: `${API_BASE_URL}/api/admin/orders/summary`,
@@ -73,7 +75,6 @@ export const API_ENDPOINTS = {
 
   BUYER: {
     DASHBOARD: `${API_BASE_URL}/api/orders/dashboard`,
-    PROFILE: `${API_BASE_URL}/api/buyer/profile`,
     MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     ORDER_BY_ID: (id: string) =>
       `${API_BASE_URL}/api/orders/${encodeURIComponent(id)}`,

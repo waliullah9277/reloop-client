@@ -20,6 +20,7 @@ import {
   Image as ImageIcon,
   AlertCircle,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -27,6 +28,7 @@ import {
   getAdminListings,
   getAdminListingById,
   updateAdminListingStatus,
+  removeAdminListing,
   type AdminListing,
   type AdminListingFilter,
   type AdminListingsPagination,
@@ -98,6 +100,14 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function RemovedBadge() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
+      Removed
+    </span>
+  );
+}
+
 function ListingImage({
   src,
   alt,
@@ -153,6 +163,9 @@ export default function AdminListingsPage() {
 
   const [rejectTarget, setRejectTarget] = useState<AdminListing | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+
+  const [removeTarget, setRemoveTarget] = useState<AdminListing | null>(null);
+  const [removalReason, setRemovalReason] = useState("");
 
   const loadListings = useCallback(
     async (showRefresh = false) => {
@@ -330,8 +343,66 @@ export default function AdminListingsPage() {
     }
   };
 
+  const openRemoveModal = (listing: AdminListing) => {
+    setRemoveTarget(listing);
+    setRemovalReason("");
+  };
+
+  const closeRemoveModal = () => {
+    if (actionId) return;
+
+    setRemoveTarget(null);
+    setRemovalReason("");
+  };
+
+  const handleRemove = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!removeTarget) return;
+
+    const reason = removalReason.trim();
+
+    if (reason.length < 5) {
+      toast.error("Removal reason must be at least 5 characters");
+      return;
+    }
+
+    if (reason.length > 500) {
+      toast.error("Removal reason cannot exceed 500 characters");
+      return;
+    }
+
+    const listing = removeTarget;
+    setActionId(listing.id);
+
+    try {
+      const removedListing = await removeAdminListing(listing.id, reason);
+
+      toast.success("Listing removed from marketplace", {
+        description: listing.title,
+      });
+
+      setRemoveTarget(null);
+      setRemovalReason("");
+
+      if (selectedListing?.id === listing.id) {
+        setSelectedListing(removedListing);
+      }
+
+      await loadListings(true);
+    } catch (error) {
+      console.error("Failed to remove listing:", error);
+
+      toast.error(
+        error instanceof Error ? error.message : "Failed to remove listing",
+      );
+    } finally {
+      setActionId(null);
+    }
+  };
+
   const pendingCount = listings.filter(
-    (listing) => listing.status === "PENDING",
+    (listing) => listing.status === "PENDING" && !listing.isRemoved,
   ).length;
 
   return (
@@ -545,7 +616,11 @@ export default function AdminListingsPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      <StatusBadge status={listing.status} />
+                      {listing.isRemoved ? (
+                        <RemovedBadge />
+                      ) : (
+                        <StatusBadge status={listing.status} />
+                      )}
                     </td>
 
                     <td className="px-5 py-4 text-sm text-gray-500">
@@ -563,7 +638,7 @@ export default function AdminListingsPage() {
                           <Eye size={16} />
                         </button>
 
-                        {listing.status === "PENDING" && (
+                        {listing.status === "PENDING" && !listing.isRemoved && (
                           <>
                             <button
                               type="button"
@@ -589,6 +664,22 @@ export default function AdminListingsPage() {
                               <XCircle size={17} />
                             </button>
                           </>
+                        )}
+
+                        {!listing.isRemoved && (
+                          <button
+                            type="button"
+                            onClick={() => openRemoveModal(listing)}
+                            disabled={actionId === listing.id}
+                            title="Remove listing from marketplace"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 text-red-600 transition hover:bg-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {actionId === listing.id ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={16} />
+                            )}
+                          </button>
                         )}
                       </div>
                     </td>
@@ -711,7 +802,11 @@ export default function AdminListingsPage() {
                     </p>
 
                     <div className="mt-3">
-                      <StatusBadge status={selectedListing.status} />
+                      {selectedListing.isRemoved ? (
+                        <RemovedBadge />
+                      ) : (
+                        <StatusBadge status={selectedListing.status} />
+                      )}
                     </div>
 
                     <p className="mt-6 text-xs font-medium text-gray-500">
@@ -822,26 +917,60 @@ export default function AdminListingsPage() {
                     </div>
                   )}
 
-                {selectedListing.status === "PENDING" && (
+                {selectedListing.isRemoved && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-4">
+                    <div className="flex items-center gap-2 text-red-700">
+                      <AlertCircle size={18} />
+                      <p className="text-sm font-semibold">
+                        Removed from Marketplace
+                      </p>
+                    </div>
+                    <p className="mt-2 text-sm leading-6 text-red-700">
+                      {selectedListing.removalReason ||
+                        "No removal reason was provided."}
+                    </p>
+                    {selectedListing.removedAt && (
+                      <p className="mt-2 text-xs text-red-600">
+                        Removed on {formatDate(selectedListing.removedAt)}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {!selectedListing.isRemoved && (
                   <div className="flex flex-col justify-end gap-3 border-t border-gray-100 pt-5 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => openRejectModal(selectedListing)}
-                      disabled={actionId === selectedListing.id}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <XCircle size={17} />
-                      Reject Listing
-                    </button>
+                    {selectedListing.status === "PENDING" && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openRejectModal(selectedListing)}
+                          disabled={actionId === selectedListing.id}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                        >
+                          <XCircle size={17} />
+                          Reject Listing
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openApproveModal(selectedListing)}
+                          disabled={actionId === selectedListing.id}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#264456] disabled:opacity-50"
+                        >
+                          <CheckCircle2 size={17} />
+                          Approve Listing
+                        </button>
+                      </>
+                    )}
 
                     <button
                       type="button"
-                      onClick={() => openApproveModal(selectedListing)}
+                      onClick={() => openRemoveModal(selectedListing)}
                       disabled={actionId === selectedListing.id}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#264456] disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
                     >
-                      <CheckCircle2 size={17} />
-                      Approve Listing
+                      <Trash2 size={17} />
+                      Remove Listing
                     </button>
                   </div>
                 )}
@@ -1032,6 +1161,122 @@ export default function AdminListingsPage() {
                   <XCircle size={17} />
                 )}
                 Confirm Rejection
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Remove Listing Dialog */}
+      {removeTarget && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeRemoveModal();
+          }}
+        >
+          <form
+            onSubmit={handleRemove}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <Trash2 size={22} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#172B3A]">Remove Listing?</h3>
+                  <p className="mt-1 text-xs text-gray-500">
+                    This product will no longer appear in the marketplace.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={closeRemoveModal}
+                disabled={Boolean(actionId)}
+                aria-label="Close remove listing dialog"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition hover:bg-gray-200 disabled:opacity-50"
+              >
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-gray-100 bg-[#F6F4EE] p-4">
+              <p className="text-xs font-medium text-gray-500">
+                Product to remove
+              </p>
+              <p className="mt-2 text-sm font-bold text-[#172B3A]">
+                {removeTarget.title}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-[#172B3A]">
+                {formatPrice(removeTarget.price, removeTarget.currency)}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                Seller: {removeTarget.seller?.name || "Unknown Seller"}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <label
+                htmlFor="removalReason"
+                className="mb-2 block text-sm font-semibold text-[#172B3A]"
+              >
+                Removal Reason <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                id="removalReason"
+                value={removalReason}
+                onChange={(event) => setRemovalReason(event.target.value)}
+                placeholder="Explain why this listing is being removed..."
+                rows={5}
+                minLength={5}
+                maxLength={500}
+                required
+                disabled={actionId === removeTarget.id}
+                className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm text-[#172B3A] outline-none transition placeholder:text-gray-400 focus:border-[#172B3A] disabled:bg-gray-50"
+              />
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <p className="text-xs text-gray-400">
+                  Required: 5–500 characters.
+                </p>
+                <p className="text-xs text-gray-400">
+                  {removalReason.length}/500
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs leading-5 text-gray-500">
+              This is a soft removal. The listing record and existing order
+              history are preserved.
+            </p>
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={closeRemoveModal}
+                disabled={Boolean(actionId)}
+                className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={Boolean(actionId) || removalReason.trim().length < 5}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {actionId === removeTarget.id ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    Removing...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={17} />
+                    Confirm Removal
+                  </>
+                )}
               </button>
             </div>
           </form>
