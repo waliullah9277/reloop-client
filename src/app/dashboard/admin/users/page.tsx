@@ -12,7 +12,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
+  Store,
+  UserRoundPlus,
+  CheckCircle2,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 import {
@@ -31,6 +35,8 @@ import {
   updateUserBanStatus,
 } from "@/services/admin.service";
 
+import { promoteBuyerToSeller } from "@/services/admin-user-promotion.service";
+
 type RoleFilter = "ALL" | "USER" | "SELLER" | "ADMIN";
 
 type PendingAction = {
@@ -38,21 +44,32 @@ type PendingAction = {
   isBanned: boolean;
 } | null;
 
+type PendingPromotion = AdminUser | null;
+
 const PAGE_LIMIT = 10;
 
-const roleFilters: { label: string; value: RoleFilter }[] = [
+const roleFilters: {
+  label: string;
+  value: RoleFilter;
+}[] = [
   { label: "All Users", value: "ALL" },
   { label: "Buyers", value: "USER" },
   { label: "Sellers", value: "SELLER" },
   { label: "Admins", value: "ADMIN" },
 ];
 
+/* -------------------------------------------------------
+   DATE FORMAT
+------------------------------------------------------- */
+
 function formatDate(date: string | null) {
   if (!date) return "N/A";
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) return "N/A";
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "N/A";
+  }
 
   return parsedDate.toLocaleDateString("en-US", {
     day: "numeric",
@@ -60,6 +77,10 @@ function formatDate(date: string | null) {
     year: "numeric",
   });
 }
+
+/* -------------------------------------------------------
+   STATUS BADGE
+------------------------------------------------------- */
 
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
@@ -89,6 +110,10 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+/* -------------------------------------------------------
+   USER AVATAR
+------------------------------------------------------- */
+
 function UserAvatar({ name }: { name: string }) {
   return (
     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F6F4EE] font-bold text-[#172B3A]">
@@ -96,6 +121,10 @@ function UserAvatar({ name }: { name: string }) {
     </div>
   );
 }
+
+/* -------------------------------------------------------
+   ADMIN USERS PAGE
+------------------------------------------------------- */
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -105,6 +134,7 @@ export default function AdminUsersPage() {
   const [activeRole, setActiveRole] = useState<RoleFilter>("ALL");
 
   const [page, setPage] = useState(1);
+
   const [pagination, setPagination] = useState<AdminUsersPagination>({
     currentPage: 1,
     limit: PAGE_LIMIT,
@@ -114,8 +144,22 @@ export default function AdminUsersPage() {
     hasPreviousPage: false,
   });
 
+  // Block/Unblock state
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+
   const [processingId, setProcessingId] = useState<string | null>(null);
+
+  // Promote-to-seller state
+  const [pendingPromotion, setPendingPromotion] =
+    useState<PendingPromotion>(null);
+
+  const [promotionProcessingId, setPromotionProcessingId] = useState<
+    string | null
+  >(null);
+
+  /* -----------------------------------------------------
+     FETCH USERS
+  ----------------------------------------------------- */
 
   const fetchUsers = useCallback(async () => {
     setLoading(true);
@@ -134,6 +178,7 @@ export default function AdminUsersPage() {
       toast.error(
         error instanceof Error ? error.message : "Failed to load users.",
       );
+
       setUsers([]);
     } finally {
       setLoading(false);
@@ -151,6 +196,10 @@ export default function AdminUsersPage() {
     return () => window.clearTimeout(timeout);
   }, [fetchUsers, search]);
 
+  /* -----------------------------------------------------
+     SEARCH AND ROLE FILTER
+  ----------------------------------------------------- */
+
   const handleRoleChange = (role: RoleFilter) => {
     setActiveRole(role);
     setPage(1);
@@ -162,9 +211,16 @@ export default function AdminUsersPage() {
   };
 
   const handlePageChange = (nextPage: number) => {
-    if (nextPage < 1 || nextPage > pagination.totalPages) return;
+    if (nextPage < 1 || nextPage > pagination.totalPages) {
+      return;
+    }
+
     setPage(nextPage);
   };
+
+  /* -----------------------------------------------------
+     BLOCK / UNBLOCK DIALOG
+  ----------------------------------------------------- */
 
   const openActionDialog = (user: AdminUser) => {
     if (user.role === "ADMIN") return;
@@ -174,6 +230,10 @@ export default function AdminUsersPage() {
       isBanned: !user.isBanned,
     });
   };
+
+  /* -----------------------------------------------------
+     EXECUTE BLOCK / UNBLOCK
+  ----------------------------------------------------- */
 
   const executeAction = async () => {
     if (!pendingAction) return;
@@ -209,6 +269,55 @@ export default function AdminUsersPage() {
     }
   };
 
+  /* -----------------------------------------------------
+     OPEN PROMOTION DIALOG
+  ----------------------------------------------------- */
+
+  const openPromotionDialog = (user: AdminUser) => {
+    if (user.role !== "USER") return;
+    if (user.isBanned) return;
+
+    setPendingPromotion(user);
+  };
+
+  /* -----------------------------------------------------
+     EXECUTE PROMOTION
+  ----------------------------------------------------- */
+
+  const executePromotion = async () => {
+    if (!pendingPromotion) return;
+
+    const user = pendingPromotion;
+
+    try {
+      setPromotionProcessingId(user.id);
+
+      await promoteBuyerToSeller(user.id);
+
+      toast.success("Buyer promoted to seller successfully.", {
+        description: `${user.name} can now access the approved seller dashboard.`,
+      });
+
+      setPendingPromotion(null);
+
+      // Refresh the user list so role and seller status
+      // remain consistent with the backend.
+      await fetchUsers();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to promote buyer to seller.",
+      );
+    } finally {
+      setPromotionProcessingId(null);
+    }
+  };
+
+  /* -----------------------------------------------------
+     PAGINATION NUMBERS
+  ----------------------------------------------------- */
+
   const pageNumbers = Array.from(
     { length: pagination.totalPages },
     (_, index) => index + 1,
@@ -218,6 +327,57 @@ export default function AdminUsersPage() {
       number === pagination.totalPages ||
       Math.abs(number - page) <= 1,
   );
+
+  /* -----------------------------------------------------
+     USER ACTION BUTTONS
+  ----------------------------------------------------- */
+
+  const renderUserActions = (user: AdminUser) => {
+    if (user.role === "ADMIN") {
+      return (
+        <span className="text-xs font-medium text-gray-400">Protected</span>
+      );
+    }
+
+    return (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {user.role === "USER" && !user.isBanned && (
+          <button
+            type="button"
+            onClick={() => openPromotionDialog(user)}
+            disabled={
+              promotionProcessingId === user.id || processingId === user.id
+            }
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-50 px-3 py-2 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <UserRoundPlus size={14} />
+            Promote
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => openActionDialog(user)}
+          disabled={
+            promotionProcessingId === user.id || processingId === user.id
+          }
+          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            user.isBanned
+              ? "bg-green-50 text-green-700 hover:bg-green-100"
+              : "bg-[#F6F4EE] text-[#172B3A] hover:bg-[#eae8df]"
+          }`}
+        >
+          {user.isBanned ? <Unlock size={14} /> : <Ban size={14} />}
+
+          {user.isBanned ? "Unblock" : "Block"}
+        </button>
+      </div>
+    );
+  };
+
+  /* -----------------------------------------------------
+     PAGE UI
+  ----------------------------------------------------- */
 
   return (
     <div className="space-y-7">
@@ -234,7 +394,7 @@ export default function AdminUsersPage() {
           </h1>
 
           <p className="mt-2 text-sm text-gray-500">
-            View all platform accounts and manage their access.
+            View platform accounts, promote buyers and manage account access.
           </p>
         </div>
 
@@ -260,6 +420,7 @@ export default function AdminUsersPage() {
             <p className="text-sm font-medium text-gray-500">
               Total Platform Users
             </p>
+
             <h2 className="mt-1 text-2xl font-bold text-[#172B3A]">
               {pagination.totalUsers}
             </h2>
@@ -273,6 +434,7 @@ export default function AdminUsersPage() {
 
           <div>
             <p className="text-sm font-medium text-gray-500">Current Page</p>
+
             <h2 className="mt-1 text-2xl font-bold text-[#172B3A]">
               {pagination.totalPages > 0
                 ? `${pagination.currentPage} / ${pagination.totalPages}`
@@ -291,6 +453,7 @@ export default function AdminUsersPage() {
               <h2 className="font-heading text-lg font-bold text-[#172B3A]">
                 All Platform Users
               </h2>
+
               <p className="mt-1 text-sm text-gray-500">
                 Search users and filter accounts by role.
               </p>
@@ -334,6 +497,7 @@ export default function AdminUsersPage() {
         {loading ? (
           <div className="flex min-h-72 flex-col items-center justify-center gap-3">
             <Loader2 size={30} className="animate-spin text-[#172B3A]" />
+
             <p className="text-sm text-gray-500">Loading platform users...</p>
           </div>
         ) : users.length === 0 ? (
@@ -357,7 +521,7 @@ export default function AdminUsersPage() {
           <>
             {/* Desktop table */}
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[850px] text-left">
+              <table className="w-full min-w-[980px] text-left">
                 <thead className="bg-[#F6F4EE]">
                   <tr className="text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <th className="px-6 py-4">User</th>
@@ -365,7 +529,7 @@ export default function AdminUsersPage() {
                     <th className="px-5 py-4">Seller Status</th>
                     <th className="px-5 py-4">Joined</th>
                     <th className="px-5 py-4">Access</th>
-                    <th className="px-6 py-4 text-right">Action</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
                   </tr>
                 </thead>
 
@@ -380,6 +544,7 @@ export default function AdminUsersPage() {
                             <p className="max-w-[190px] truncate text-sm font-semibold text-[#172B3A]">
                               {user.name}
                             </p>
+
                             <p className="max-w-[190px] truncate text-xs text-gray-500">
                               {user.email}
                             </p>
@@ -412,28 +577,7 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td className="px-6 py-4 text-right">
-                        {user.role !== "ADMIN" ? (
-                          <button
-                            type="button"
-                            onClick={() => openActionDialog(user)}
-                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                              user.isBanned
-                                ? "bg-green-50 text-green-700 hover:bg-green-100"
-                                : "bg-[#F6F4EE] text-[#172B3A] hover:bg-[#eae8df]"
-                            }`}
-                          >
-                            {user.isBanned ? (
-                              <Unlock size={14} />
-                            ) : (
-                              <Ban size={14} />
-                            )}
-                            {user.isBanned ? "Unblock" : "Block"}
-                          </button>
-                        ) : (
-                          <span className="text-xs font-medium text-gray-400">
-                            Protected
-                          </span>
-                        )}
+                        {renderUserActions(user)}
                       </td>
                     </tr>
                   ))}
@@ -452,9 +596,11 @@ export default function AdminUsersPage() {
                       <p className="truncate text-sm font-semibold text-[#172B3A]">
                         {user.name}
                       </p>
+
                       <p className="break-all text-xs text-gray-500">
                         {user.email}
                       </p>
+
                       <p className="mt-1 text-xs text-gray-400">
                         Joined {formatDate(user.createdAt)}
                       </p>
@@ -475,23 +621,46 @@ export default function AdminUsersPage() {
                     )}
                   </div>
 
-                  {user.role !== "ADMIN" ? (
-                    <button
-                      type="button"
-                      onClick={() => openActionDialog(user)}
-                      className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold ${
-                        user.isBanned
-                          ? "bg-green-50 text-green-700"
-                          : "bg-[#F6F4EE] text-[#172B3A]"
-                      }`}
-                    >
-                      {user.isBanned ? <Unlock size={15} /> : <Ban size={15} />}
-                      {user.isBanned ? "Unblock Account" : "Block Account"}
-                    </button>
-                  ) : (
+                  {user.role === "ADMIN" ? (
                     <p className="text-center text-xs text-gray-400">
                       Admin account is protected.
                     </p>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {user.role === "USER" && !user.isBanned && (
+                        <button
+                          type="button"
+                          onClick={() => openPromotionDialog(user)}
+                          disabled={promotionProcessingId === user.id}
+                          className="flex w-full items-center justify-center gap-2 rounded-lg bg-purple-50 px-3 py-2.5 text-xs font-semibold text-purple-700 transition hover:bg-purple-100 disabled:opacity-50"
+                        >
+                          <UserRoundPlus size={15} />
+                          Promote to Seller
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => openActionDialog(user)}
+                        disabled={
+                          processingId === user.id ||
+                          promotionProcessingId === user.id
+                        }
+                        className={`flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold ${
+                          user.isBanned
+                            ? "bg-green-50 text-green-700"
+                            : "bg-[#F6F4EE] text-[#172B3A]"
+                        }`}
+                      >
+                        {user.isBanned ? (
+                          <Unlock size={15} />
+                        ) : (
+                          <Ban size={15} />
+                        )}
+
+                        {user.isBanned ? "Unblock Account" : "Block Account"}
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -534,6 +703,7 @@ export default function AdminUsersPage() {
 
               {pageNumbers.map((pageNumber, index) => {
                 const previousNumber = pageNumbers[index - 1];
+
                 const showEllipsis =
                   previousNumber && pageNumber - previousNumber > 1;
 
@@ -580,9 +750,11 @@ export default function AdminUsersPage() {
           <h3 className="text-sm font-semibold text-[#172B3A]">
             Account Security
           </h3>
+
           <p className="mt-1 text-xs leading-5 text-gray-500">
-            Admin accounts are protected from blocking. Blocking a buyer or
-            seller restricts access to protected API endpoints.
+            Admin accounts are protected from blocking. Only active buyer
+            accounts can be promoted to seller. Promoted sellers receive
+            approved status through explicit Admin authorization.
           </p>
         </div>
       </div>
@@ -631,6 +803,7 @@ export default function AdminUsersPage() {
                 <p className="text-sm font-semibold text-[#172B3A]">
                   {pendingAction.user.name}
                 </p>
+
                 <p className="mt-1 break-all text-xs text-gray-500">
                   {pendingAction.user.email}
                 </p>
@@ -665,6 +838,117 @@ export default function AdminUsersPage() {
                     "Yes, Block Account"
                   ) : (
                     "Yes, Unblock Account"
+                  )}
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Promote Buyer to Seller confirmation dialog */}
+      <Dialog
+        open={!!pendingPromotion}
+        onOpenChange={(open) => {
+          if (!open && !promotionProcessingId) {
+            setPendingPromotion(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[460px]">
+          {pendingPromotion && (
+            <>
+              <DialogHeader>
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-purple-50 text-purple-600">
+                  <Store size={24} />
+                </div>
+
+                <DialogTitle className="text-lg font-bold text-[#172B3A]">
+                  Promote Buyer to Seller?
+                </DialogTitle>
+
+                <DialogDescription className="leading-6">
+                  This action will change the selected buyer's account role to
+                  Seller and grant approved seller access immediately.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-[#eae8df] bg-[#F6F4EE] p-4">
+                <div className="flex items-center gap-3">
+                  <UserAvatar name={pendingPromotion.name} />
+
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#172B3A]">
+                      {pendingPromotion.name}
+                    </p>
+
+                    <p className="mt-1 break-all text-xs text-gray-500">
+                      {pendingPromotion.email}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2 border-t border-[#eae8df] pt-4">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-gray-500">Current role</span>
+
+                    <StatusBadge status="USER" />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-gray-500">New role</span>
+
+                    <StatusBadge status="SELLER" />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-gray-500">Seller approval</span>
+
+                    <span className="font-semibold text-green-700">
+                      Approved
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-lg border border-purple-100 bg-purple-50 p-3">
+                <CheckCircle2
+                  size={16}
+                  className="mt-0.5 shrink-0 text-purple-600"
+                />
+
+                <p className="text-xs leading-5 text-purple-800">
+                  This is an explicit Admin approval. The user will gain access
+                  to Seller Dashboard and seller features.
+                </p>
+              </div>
+
+              <DialogFooter className="mt-2 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={!!promotionProcessingId}
+                  onClick={() => setPendingPromotion(null)}
+                  className="rounded-lg border border-[#eae8df] px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-[#F6F4EE] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!!promotionProcessingId}
+                  onClick={() => void executePromotion()}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {promotionProcessingId ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      Promoting...
+                    </>
+                  ) : (
+                    <>
+                      <UserRoundPlus size={16} />
+                      Confirm Promotion
+                    </>
                   )}
                 </button>
               </DialogFooter>
