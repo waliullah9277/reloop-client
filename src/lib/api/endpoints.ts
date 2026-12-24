@@ -46,14 +46,23 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/seller/orders/${encodeURIComponent(orderId)}/status`,
   },
 
-  AUTH: {
-    ME: `${API_BASE_URL}/api/me`,
-  },
-
   BUYER: {
     ORDERS: `${API_BASE_URL}/api/orders`,
     MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     ORDER_BY_ID: (id: string) =>
       `${API_BASE_URL}/api/orders/${encodeURIComponent(id)}`,
+    ORDER_DELIVERED: (id: string) =>
+      `${API_BASE_URL}/api/orders/${encodeURIComponent(id)}/delivered`,
+  },
+
+  REVIEWS: {
+    BASE: `${API_BASE_URL}/api/reviews`,
+    MY_REVIEWS: `${API_BASE_URL}/api/reviews/my-reviews`,
+    ORDER_STATUS: (orderId: string) =>
+      `${API_BASE_URL}/api/reviews/order/${encodeURIComponent(orderId)}/status`,
+  },
+
+  AUTH: {
+    ME: `${API_BASE_URL}/api/me`,
   },
 } as const;

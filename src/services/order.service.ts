@@ -94,6 +94,49 @@ export interface UpdateOrderStatusResponse {
   data: BuyerOrder;
 }
 
+export interface Review {
+  id: string;
+  orderId: string;
+  reviewerId: string;
+  reviewerName: string;
+  sellerId: string;
+  listingId: string;
+  listingTitle: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ReviewStatusResponse {
+  success: boolean;
+  message: string;
+  data: {
+    delivered: boolean;
+    reviewed: boolean;
+    review: Review | null;
+  };
+}
+
+export interface MyReviewsResponse {
+  success: boolean;
+  message: string;
+  data: {
+    reviews: Review[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  };
+}
+
+export interface CreateReviewResponse {
+  success: boolean;
+  message: string;
+  data: Review;
+}
+
 export async function createOrder(payload: {
   listingId: string;
   deliveryInfo: DeliveryInfo;
@@ -130,9 +173,19 @@ export async function getOrderById(
   );
 }
 
-/* -------------------------------------------------------
-   SELLER: GET MY ORDERS
-------------------------------------------------------- */
+export async function markOrderAsDelivered(
+  orderId: string,
+): Promise<UpdateOrderStatusResponse> {
+  return apiRequest<UpdateOrderStatusResponse>(
+    API_ENDPOINTS.BUYER.ORDER_DELIVERED(orderId),
+    {
+      method: "PATCH",
+      requiresAuth: true,
+    },
+  );
+}
+
+/* SELLER ORDER MANAGEMENT */
 
 export async function getSellerOrders(
   page = 1,
@@ -157,10 +210,6 @@ export async function getSellerOrders(
   );
 }
 
-/* -------------------------------------------------------
-   SELLER: GET ORDER DETAILS
-------------------------------------------------------- */
-
 export async function getSellerOrderById(
   orderId: string,
 ): Promise<OrderDetailsResponse> {
@@ -173,10 +222,6 @@ export async function getSellerOrderById(
   );
 }
 
-/* -------------------------------------------------------
-   SELLER: UPDATE ORDER STATUS
-------------------------------------------------------- */
-
 export async function updateSellerOrderStatus(
   orderId: string,
   status: OrderStatus,
@@ -186,6 +231,45 @@ export async function updateSellerOrderStatus(
     {
       method: "PATCH",
       body: JSON.stringify({ status }),
+      requiresAuth: true,
+    },
+  );
+}
+
+/* BUYER REVIEW MANAGEMENT */
+
+export async function getOrderReviewStatus(
+  orderId: string,
+): Promise<ReviewStatusResponse> {
+  return apiRequest<ReviewStatusResponse>(
+    API_ENDPOINTS.REVIEWS.ORDER_STATUS(orderId),
+    {
+      method: "GET",
+      requiresAuth: true,
+    },
+  );
+}
+
+export async function createReview(payload: {
+  orderId: string;
+  rating: number;
+  comment: string;
+}): Promise<CreateReviewResponse> {
+  return apiRequest<CreateReviewResponse>(API_ENDPOINTS.REVIEWS.BASE, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    requiresAuth: true,
+  });
+}
+
+export async function getMyReviews(
+  page = 1,
+  limit = 10,
+): Promise<MyReviewsResponse> {
+  return apiRequest<MyReviewsResponse>(
+    `${API_ENDPOINTS.REVIEWS.MY_REVIEWS}?page=${page}&limit=${limit}`,
+    {
+      method: "GET",
       requiresAuth: true,
     },
   );

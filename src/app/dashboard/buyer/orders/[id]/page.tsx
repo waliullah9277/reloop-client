@@ -15,14 +15,19 @@ import {
   Package,
   Phone,
   ShieldCheck,
+  Star,
   Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
+  createReview,
   getOrderById,
+  getOrderReviewStatus,
+  markOrderAsDelivered,
   type BuyerOrder,
   type OrderStatus,
+  type Review,
 } from "@/services/order.service";
 
 function formatPrice(price: number) {
@@ -43,16 +48,12 @@ function statusStyle(status: OrderStatus) {
   switch (status) {
     case "DELIVERED":
       return "bg-emerald-50 text-emerald-700";
-
     case "CANCELLED":
       return "bg-red-50 text-red-700";
-
     case "SHIPPED":
       return "bg-blue-50 text-blue-700";
-
     case "CONFIRMED":
       return "bg-indigo-50 text-indigo-700";
-
     default:
       return "bg-amber-50 text-amber-700";
   }
@@ -64,6 +65,26 @@ export default function BuyerOrderDetailsPage() {
 
   const [order, setOrder] = useState<BuyerOrder | null>(null);
   const [loading, setLoading] = useState(true);
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+  const [reviewStatusLoading, setReviewStatusLoading] = useState(false);
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+  const [reviewed, setReviewed] = useState(false);
+  const [existingReview, setExistingReview] = useState<Review | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+
+  const fetchReviewStatus = useCallback(async () => {
+    try {
+      setReviewStatusLoading(true);
+      const response = await getOrderReviewStatus(orderId);
+      setReviewed(response.data.reviewed);
+      setExistingReview(response.data.review || null);
+    } catch (error) {
+      console.error("Review status error:", error);
+    } finally {
+      setReviewStatusLoading(false);
+    }
+  }, [orderId]);
 
   const fetchOrder = useCallback(async () => {
     try {
@@ -82,8 +103,69 @@ export default function BuyerOrderDetailsPage() {
   }, [orderId]);
 
   useEffect(() => {
-    fetchOrder();
+    void fetchOrder();
   }, [fetchOrder]);
+
+  useEffect(() => {
+    if (order?.status === "DELIVERED") {
+      void fetchReviewStatus();
+    }
+  }, [order?.status, fetchReviewStatus]);
+
+  const handleConfirmDelivery = async () => {
+    if (
+      !window.confirm(
+        "Have you received this product? Confirming will mark this order as delivered.",
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setConfirmingDelivery(true);
+      const response = await markOrderAsDelivered(orderId);
+      setOrder(response.data);
+      toast.success(response.message || "Delivery confirmed successfully.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to confirm delivery.",
+      );
+    } finally {
+      setConfirmingDelivery(false);
+    }
+  };
+
+  const handleSubmitReview = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    if (comment.trim().length < 5) {
+      toast.error("Please write at least 5 characters in your review.");
+      return;
+    }
+
+    try {
+      setReviewSubmitting(true);
+
+      const response = await createReview({
+        orderId,
+        rating,
+        comment: comment.trim(),
+      });
+
+      setExistingReview(response.data);
+      setReviewed(true);
+      setComment("");
+      toast.success(response.message || "Your review has been submitted.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to submit review.",
+      );
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -143,18 +225,44 @@ export default function BuyerOrderDetailsPage() {
           </div>
 
           <span
-            className={`w-fit rounded-full px-4 py-2 text-xs font-bold ${statusStyle(
-              order.status,
-            )}`}
+            className={`w-fit rounded-full px-4 py-2 text-xs font-bold ${statusStyle(order.status)}`}
           >
             {order.status.replaceAll("_", " ")}
           </span>
         </div>
       </div>
 
+      {order.status === "SHIPPED" && (
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-heading text-base font-bold text-[#172B3A]">
+                Has your product arrived?
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-[#65717A]">
+                Please confirm only after you have received the product.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleConfirmDelivery()}
+              disabled={confirmingDelivery}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#263F50] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {confirmingDelivery ? (
+                <LoaderCircle size={17} className="animate-spin" />
+              ) : (
+                <CheckCircle2 size={17} />
+              )}
+              Confirm Delivery
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="grid gap-6 xl:grid-cols-[1fr_350px]">
         <div className="space-y-6">
-          {/* Product */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Ordered Product
@@ -195,7 +303,6 @@ export default function BuyerOrderDetailsPage() {
             </div>
           </div>
 
-          {/* Delivery */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F36B]/40 text-[#172B3A]">
@@ -241,9 +348,130 @@ export default function BuyerOrderDetailsPage() {
               )}
             </div>
           </div>
+
+          {order.status === "DELIVERED" && (
+            <section className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F36B]/40 text-[#172B3A]">
+                  <Star size={19} />
+                </div>
+                <div>
+                  <h2 className="font-heading text-lg font-bold text-[#172B3A]">
+                    Rate Your Purchase
+                  </h2>
+                  <p className="mt-1 text-xs text-[#899198]">
+                    Share your experience with this seller.
+                  </p>
+                </div>
+              </div>
+
+              {reviewStatusLoading ? (
+                <div className="mt-6 flex items-center gap-2 text-sm text-[#65717A]">
+                  <LoaderCircle size={17} className="animate-spin" />
+                  Checking review status...
+                </div>
+              ) : reviewed ? (
+                <div className="mt-5 rounded-xl bg-emerald-50 p-4">
+                  <div className="flex items-center gap-2 text-sm font-bold text-emerald-700">
+                    <CheckCircle2 size={17} />
+                    You have already reviewed this order.
+                  </div>
+                  {existingReview && (
+                    <div className="mt-3">
+                      <div className="flex items-center gap-1 text-amber-500">
+                        {Array.from({ length: 5 }).map((_, index) => (
+                          <Star
+                            key={index}
+                            size={16}
+                            fill={
+                              index < existingReview.rating
+                                ? "currentColor"
+                                : "none"
+                            }
+                          />
+                        ))}
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-[#46545D]">
+                        {existingReview.comment}
+                      </p>
+                    </div>
+                  )}
+                  <Link
+                    href="/dashboard/buyer/reviews"
+                    className="mt-3 inline-flex text-xs font-bold text-[#172B3A] underline underline-offset-4"
+                  >
+                    View all my reviews
+                  </Link>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitReview} className="mt-5 space-y-4">
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-[#65717A]">
+                      Your Rating
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {Array.from({ length: 5 }).map((_, index) => {
+                        const value = index + 1;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-label={`Rate ${value} out of 5`}
+                            onClick={() => setRating(value)}
+                            className="rounded-md p-1 text-amber-500 transition hover:scale-110"
+                          >
+                            <Star
+                              size={27}
+                              fill={value <= rating ? "currentColor" : "none"}
+                            />
+                          </button>
+                        );
+                      })}
+                      <span className="ml-2 text-xs font-bold text-[#172B3A]">
+                        {rating}/5
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="review-comment"
+                      className="mb-2 block text-xs font-semibold text-[#65717A]"
+                    >
+                      Your Review
+                    </label>
+                    <textarea
+                      id="review-comment"
+                      value={comment}
+                      onChange={(event) => setComment(event.target.value)}
+                      minLength={5}
+                      maxLength={1000}
+                      rows={4}
+                      required
+                      placeholder="Tell others about the product and your buying experience..."
+                      className="w-full resize-y rounded-xl border border-[#E2E0D8] bg-[#FAFAF8] p-3 text-sm text-[#172B3A] outline-none transition placeholder:text-[#A0A9AE] focus:border-[#172B3A]"
+                    />
+                    <p className="mt-1 text-right text-[10px] text-[#899198]">
+                      {comment.length}/1000
+                    </p>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={reviewSubmitting || comment.trim().length < 5}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#263F50] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {reviewSubmitting && (
+                      <LoaderCircle size={16} className="animate-spin" />
+                    )}
+                    Submit Review
+                  </button>
+                </form>
+              )}
+            </section>
+          )}
         </div>
 
-        {/* Summary */}
         <aside className="space-y-6">
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
