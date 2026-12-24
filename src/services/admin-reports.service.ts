@@ -23,6 +23,34 @@ export type AdminReportSeller = {
   revenue: number;
 };
 
+export type AdminListingStatusBreakdown = {
+  status: string;
+  total: number;
+};
+
+export type AdminPopularCategory = {
+  categoryName: string;
+  listings: number;
+  totalViews: number;
+};
+
+export type AdminSellerApplications = {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+};
+
+export type AdminSellerApplicationTrend = {
+  period: string;
+  applications: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  reviewedApproved: number;
+  reviewedRejected: number;
+};
+
 export type AdminReportsData = {
   range: AdminReportRange;
 
@@ -45,6 +73,14 @@ export type AdminReportsData = {
 
   topSellers: AdminReportSeller[];
 
+  listingStatusBreakdown: AdminListingStatusBreakdown[];
+
+  popularCategories: AdminPopularCategory[];
+
+  sellerApplications: AdminSellerApplications;
+
+  sellerApplicationTrends: AdminSellerApplicationTrend[];
+
   generatedAt: string;
 };
 
@@ -54,9 +90,9 @@ type ApiResponse<T> = {
   data: T;
 };
 
-/* -------------------------------------------------------
-   GET ADMIN REPORTS
-------------------------------------------------------- */
+// ==========================================
+// GET ADMIN REPORTS
+// ==========================================
 
 export async function getAdminReports(
   range: AdminReportRange = "30d",

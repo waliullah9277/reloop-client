@@ -16,6 +16,12 @@ import {
   BarChart3,
   Loader2,
   AlertCircle,
+  Eye,
+  ClipboardList,
+  CheckCircle2,
+  Clock3,
+  XCircle,
+  Layers,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -25,7 +31,14 @@ import {
   type AdminReportRange,
   type AdminReportsData,
   type AdminReportTrend,
+  type AdminListingStatusBreakdown,
+  type AdminPopularCategory,
+  type AdminSellerApplicationTrend,
 } from "@/services/admin-reports.service";
+
+// ==========================================
+// CONSTANTS
+// ==========================================
 
 const RANGE_OPTIONS: {
   label: string;
@@ -54,13 +67,27 @@ const initialReports: AdminReportsData = {
   },
 
   trends: [],
-
   topCategories: [],
-
   topSellers: [],
+
+  listingStatusBreakdown: [],
+  popularCategories: [],
+
+  sellerApplications: {
+    total: 0,
+    pending: 0,
+    approved: 0,
+    rejected: 0,
+  },
+
+  sellerApplicationTrends: [],
 
   generatedAt: "",
 };
+
+// ==========================================
+// FORMATTERS
+// ==========================================
 
 function formatMoney(value: number) {
   return `৳${new Intl.NumberFormat("en-BD", {
@@ -133,9 +160,9 @@ function getDateLabels(data: AdminReportTrend[]) {
   }));
 }
 
-/* -------------------------------------------------------
-   SUMMARY CARD
-------------------------------------------------------- */
+// ==========================================
+// SUMMARY CARD
+// ==========================================
 
 function SummaryCard({
   title,
@@ -173,13 +200,13 @@ function SummaryCard({
   );
 }
 
-/* -------------------------------------------------------
-   EMPTY CHART STATE
-------------------------------------------------------- */
+// ==========================================
+// EMPTY STATE
+// ==========================================
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
+    <div className="flex min-h-[240px] flex-col items-center justify-center text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F6F4EE] text-gray-400">
         <ChartNoAxesCombined size={25} />
       </div>
@@ -193,10 +220,9 @@ function EmptyChart({ message }: { message: string }) {
   );
 }
 
-/* -------------------------------------------------------
-   REVENUE TREND CHART
-   SVG chart - no external chart dependency
-------------------------------------------------------- */
+// ==========================================
+// REVENUE TREND CHART
+// ==========================================
 
 function RevenueTrendChart({ data }: { data: AdminReportTrend[] }) {
   if (data.length === 0) {
@@ -258,7 +284,6 @@ function RevenueTrendChart({ data }: { data: AdminReportTrend[] }) {
       >
         {horizontalLines.map((line) => {
           const y = paddingTop + line * chartHeight;
-
           const value = maximum * (1 - line);
 
           return (
@@ -343,9 +368,9 @@ function RevenueTrendChart({ data }: { data: AdminReportTrend[] }) {
   );
 }
 
-/* -------------------------------------------------------
-   ORDER TREND CHART
-------------------------------------------------------- */
+// ==========================================
+// ORDER TREND CHART
+// ==========================================
 
 function OrderTrendChart({ data }: { data: AdminReportTrend[] }) {
   if (data.length === 0) {
@@ -413,9 +438,9 @@ function OrderTrendChart({ data }: { data: AdminReportTrend[] }) {
   );
 }
 
-/* -------------------------------------------------------
-   TOP CATEGORY LIST
-------------------------------------------------------- */
+// ==========================================
+// TOP SELLING CATEGORIES
+// ==========================================
 
 function TopCategories({
   categories,
@@ -475,9 +500,9 @@ function TopCategories({
   );
 }
 
-/* -------------------------------------------------------
-   TOP SELLERS LIST
-------------------------------------------------------- */
+// ==========================================
+// TOP SELLERS
+// ==========================================
 
 function TopSellers({ sellers }: { sellers: AdminReportsData["topSellers"] }) {
   if (sellers.length === 0) {
@@ -522,9 +547,298 @@ function TopSellers({ sellers }: { sellers: AdminReportsData["topSellers"] }) {
   );
 }
 
-/* -------------------------------------------------------
-   MAIN ADMIN REPORTS PAGE
-------------------------------------------------------- */
+// ==========================================
+// LISTING STATUS DISTRIBUTION
+// ==========================================
+
+function ListingStatusDistribution({
+  items,
+}: {
+  items: AdminListingStatusBreakdown[];
+}) {
+  const total = items.reduce((sum, item) => sum + item.total, 0);
+
+  const styles: Record<string, string> = {
+    PENDING: "bg-amber-400",
+    APPROVED: "bg-emerald-500",
+    REJECTED: "bg-red-400",
+    SOLD: "bg-blue-500",
+    REMOVED: "bg-gray-500",
+    UNKNOWN: "bg-gray-400",
+  };
+
+  if (items.length === 0 || total === 0) {
+    return (
+      <EmptyChart message="Listing status information will appear here when listings are available." />
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex h-3 overflow-hidden rounded-full bg-gray-100">
+        {items.map((item) => (
+          <div
+            key={item.status}
+            className={styles[item.status.toUpperCase()] || "bg-gray-400"}
+            style={{
+              width: `${(item.total / total) * 100}%`,
+            }}
+            title={`${item.status}: ${item.total}`}
+          />
+        ))}
+      </div>
+
+      <div className="space-y-4">
+        {items.map((item) => {
+          const status = item.status.toUpperCase();
+          const percentage = (item.total / total) * 100;
+
+          return (
+            <div
+              key={item.status}
+              className="flex items-center justify-between gap-3"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={`h-3 w-3 shrink-0 rounded-full ${
+                    styles[status] || "bg-gray-400"
+                  }`}
+                />
+
+                <span className="truncate text-sm font-semibold text-[#172B3A]">
+                  {status}
+                </span>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-4 text-right">
+                <span className="text-xs text-gray-400">
+                  {percentage.toFixed(1)}%
+                </span>
+
+                <span className="w-10 text-sm font-bold text-[#172B3A]">
+                  {formatNumber(item.total)}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="border-t border-gray-100 pt-3 text-xs text-gray-500">
+        Total listings:{" "}
+        <strong className="text-[#172B3A]">{formatNumber(total)}</strong>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// POPULAR CATEGORIES BY VIEWS
+// ==========================================
+
+function PopularCategories({
+  categories,
+}: {
+  categories: AdminPopularCategory[];
+}) {
+  const maximum = Math.max(1, ...categories.map((item) => item.totalViews));
+
+  if (categories.length === 0) {
+    return (
+      <EmptyChart message="Popular category data will appear here when approved listings are available." />
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {categories.map((category, index) => {
+        const percentage = (category.totalViews / maximum) * 100;
+
+        return (
+          <div key={`${category.categoryName}-${index}`}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F6F4EE] text-[#172B3A]">
+                  {index + 1}
+                </div>
+
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#172B3A]">
+                    {category.categoryName}
+                  </p>
+
+                  <p className="mt-0.5 text-xs text-gray-400">
+                    {formatNumber(category.listings)} approved listings
+                  </p>
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <p className="text-sm font-bold text-[#172B3A]">
+                  {formatNumber(category.totalViews)}
+                </p>
+
+                <p className="text-[10px] text-gray-400">Views</p>
+              </div>
+            </div>
+
+            <div className="h-2 overflow-hidden rounded-full bg-gray-100">
+              <div
+                className="h-full rounded-full bg-[#D7F36B]"
+                style={{
+                  width: `${percentage}%`,
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ==========================================
+// SELLER APPLICATION SUMMARY CARD
+// ==========================================
+
+function ApplicationMetric({
+  title,
+  value,
+  icon: Icon,
+  color,
+  background,
+}: {
+  title: string;
+  value: number;
+  icon: ComponentType<{ size?: number; className?: string }>;
+  color: string;
+  background: string;
+}) {
+  return (
+    <div className="rounded-xl border border-gray-100 bg-white p-4">
+      <div
+        className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl ${background} ${color}`}
+      >
+        <Icon size={19} />
+      </div>
+
+      <p className="text-xs font-medium text-gray-500">{title}</p>
+
+      <p className="mt-1 text-2xl font-bold text-[#172B3A]">
+        {formatNumber(value)}
+      </p>
+    </div>
+  );
+}
+
+// ==========================================
+// APPLICATION TRENDS
+// ==========================================
+
+function SellerApplicationTrendChart({
+  data,
+}: {
+  data: AdminSellerApplicationTrend[];
+}) {
+  if (data.length === 0) {
+    return (
+      <EmptyChart message="Seller application trends will appear here when applications are submitted." />
+    );
+  }
+
+  const maximum = Math.max(
+    1,
+    ...data.flatMap((item) => [
+      item.applications,
+      item.reviewedApproved,
+      item.reviewedRejected,
+    ]),
+  );
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <div className="flex h-[285px] min-w-[600px] flex-col">
+        <div className="flex flex-1 items-end gap-3 border-b border-gray-100 px-3">
+          {data.map((item) => {
+            const bars = [
+              {
+                key: "applications",
+                value: item.applications,
+                color: "bg-[#D7F36B]",
+                label: "Applications",
+              },
+              {
+                key: "approved",
+                value: item.reviewedApproved,
+                color: "bg-emerald-500",
+                label: "Approved reviews",
+              },
+              {
+                key: "rejected",
+                value: item.reviewedRejected,
+                color: "bg-red-400",
+                label: "Rejected reviews",
+              },
+            ];
+
+            return (
+              <div
+                key={item.period}
+                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+              >
+                <div className="flex h-full w-full items-end justify-center gap-1.5">
+                  {bars.map((bar) => {
+                    const height =
+                      bar.value > 0
+                        ? Math.max(3, (bar.value / maximum) * 100)
+                        : 0;
+
+                    return (
+                      <div
+                        key={bar.key}
+                        title={`${bar.label}: ${bar.value}`}
+                        className={`w-full max-w-[17px] rounded-t-md ${bar.color}`}
+                        style={{
+                          height: `${height}%`,
+                          minHeight: bar.value > 0 ? "3px" : "0px",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+
+                <p className="mt-3 w-full truncate text-center text-[10px] text-gray-400">
+                  {formatPeriodLabel(item.period)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-4 text-[11px] text-gray-500">
+          <span className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#D7F36B]" />
+            Applications created
+          </span>
+
+          <span className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+            Approved reviews
+          </span>
+
+          <span className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-sm bg-red-400" />
+            Rejected reviews
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// MAIN ADMIN REPORTS PAGE
+// ==========================================
 
 export default function AdminReportsPage() {
   const [range, setRange] = useState<AdminReportRange>("30d");
@@ -534,6 +848,10 @@ export default function AdminReportsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+
+  // ==========================================
+  // LOAD REPORTS
+  // ==========================================
 
   const loadReports = useCallback(
     async (showRefresh = false) => {
@@ -550,8 +868,6 @@ export default function AdminReportsPage() {
 
         setReports(result);
       } catch (error) {
-        console.error("Failed to load admin reports:", error);
-
         const message =
           error instanceof Error ? error.message : "Failed to load reports";
 
@@ -566,14 +882,12 @@ export default function AdminReportsPage() {
   );
 
   useEffect(() => {
-    loadReports();
+    void loadReports();
   }, [loadReports]);
 
   const handleRefresh = () => {
-    loadReports(true);
+    void loadReports(true);
   };
-
-  const currency = reports.summary.currency || "BDT";
 
   const reportStart = reports.period.startDate
     ? formatDateTime(reports.period.startDate)
@@ -583,9 +897,14 @@ export default function AdminReportsPage() {
     ? formatDateTime(reports.period.endDate)
     : "—";
 
+  const applications = reports.sellerApplications;
+
   return (
     <div className="space-y-7">
-      {/* Header */}
+      {/* =====================================
+          HEADER
+      ====================================== */}
+
       <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#E47B5D]">
@@ -597,8 +916,8 @@ export default function AdminReportsPage() {
           </h2>
 
           <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
-            Track marketplace revenue, paid orders, category performance and
-            top-selling sellers.
+            Track marketplace revenue, sales performance, listing activity and
+            seller applications.
           </p>
         </div>
 
@@ -632,10 +951,14 @@ export default function AdminReportsPage() {
         </div>
       </section>
 
-      {/* Report Period */}
+      {/* =====================================
+          REPORT PERIOD
+      ====================================== */}
+
       <section className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[#eae8df] bg-white px-5 py-4 text-xs text-gray-500">
         <div className="flex items-center gap-2">
           <CalendarDays size={15} className="text-[#172B3A]" />
+
           <span className="font-semibold text-[#172B3A]">Selected Period</span>
         </div>
 
@@ -654,7 +977,10 @@ export default function AdminReportsPage() {
         )}
       </section>
 
-      {/* Error State */}
+      {/* =====================================
+          ERROR STATE
+      ====================================== */}
+
       {error && !loading && (
         <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center">
           <AlertCircle size={19} className="shrink-0 text-red-500" />
@@ -671,7 +997,10 @@ export default function AdminReportsPage() {
         </div>
       )}
 
-      {/* Summary */}
+      {/* =====================================
+          REVENUE SUMMARY
+      ====================================== */}
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Total Revenue"
@@ -706,7 +1035,10 @@ export default function AdminReportsPage() {
         />
       </section>
 
-      {/* Revenue Trend */}
+      {/* =====================================
+          REVENUE TREND
+      ====================================== */}
+
       <section className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
@@ -739,7 +1071,10 @@ export default function AdminReportsPage() {
         )}
       </section>
 
-      {/* Orders Trend */}
+      {/* =====================================
+          PAID ORDER TREND
+      ====================================== */}
+
       <section className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-6">
           <div className="flex items-center gap-2">
@@ -766,7 +1101,10 @@ export default function AdminReportsPage() {
         )}
       </section>
 
-      {/* Categories and Sellers */}
+      {/* =====================================
+          TOP CATEGORIES AND SELLERS
+      ====================================== */}
+
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <div className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
           <div className="mb-6">
@@ -821,13 +1159,169 @@ export default function AdminReportsPage() {
         </div>
       </section>
 
-      {/* Report Footer */}
+      {/* =====================================
+          LISTING STATUS AND POPULAR CATEGORIES
+      ====================================== */}
+
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-6">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F4EE] text-[#172B3A]">
+                <Layers size={19} />
+              </div>
+
+              <h3 className="text-lg font-bold text-[#172B3A]">
+                Listing Status Distribution
+              </h3>
+            </div>
+
+            <p className="mt-2 text-xs text-gray-500">
+              Marketplace listings grouped by current moderation and
+              availability status.
+            </p>
+          </div>
+
+          {loading ? (
+            <div className="flex h-[260px] items-center justify-center">
+              <Loader2 className="animate-spin text-[#172B3A]" size={28} />
+            </div>
+          ) : (
+            <ListingStatusDistribution items={reports.listingStatusBreakdown} />
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
+          <div className="mb-6">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F4EE] text-[#172B3A]">
+                <Eye size={19} />
+              </div>
+
+              <h3 className="text-lg font-bold text-[#172B3A]">
+                Popular Categories
+              </h3>
+            </div>
+
+            <p className="mt-2 text-xs text-gray-500">
+              Approved listing categories ranked by total views.
+            </p>
+          </div>
+
+          {loading ? (
+            <div className="flex h-[260px] items-center justify-center">
+              <Loader2 className="animate-spin text-[#172B3A]" size={28} />
+            </div>
+          ) : (
+            <PopularCategories categories={reports.popularCategories} />
+          )}
+        </div>
+      </section>
+
+      {/* =====================================
+          SELLER APPLICATION SUMMARY
+      ====================================== */}
+
+      <section className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-6">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F4EE] text-[#172B3A]">
+              <ClipboardList size={19} />
+            </div>
+
+            <h3 className="text-lg font-bold text-[#172B3A]">
+              Seller Application Overview
+            </h3>
+          </div>
+
+          <p className="mt-2 text-xs text-gray-500">
+            Seller registration applications and their current review statuses.
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="flex h-36 items-center justify-center">
+            <Loader2 className="animate-spin text-[#172B3A]" size={28} />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <ApplicationMetric
+              title="Total Applications"
+              value={applications.total}
+              icon={ClipboardList}
+              color="text-[#172B3A]"
+              background="bg-[#F6F4EE]"
+            />
+
+            <ApplicationMetric
+              title="Pending Review"
+              value={applications.pending}
+              icon={Clock3}
+              color="text-amber-700"
+              background="bg-amber-50"
+            />
+
+            <ApplicationMetric
+              title="Approved Sellers"
+              value={applications.approved}
+              icon={CheckCircle2}
+              color="text-emerald-700"
+              background="bg-emerald-50"
+            />
+
+            <ApplicationMetric
+              title="Rejected Applications"
+              value={applications.rejected}
+              icon={XCircle}
+              color="text-red-600"
+              background="bg-red-50"
+            />
+          </div>
+        )}
+      </section>
+
+      {/* =====================================
+          SELLER APPLICATION TRENDS
+      ====================================== */}
+
+      <section className="rounded-2xl border border-[#eae8df] bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-6">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F6F4EE] text-[#172B3A]">
+              <Users size={19} />
+            </div>
+
+            <h3 className="text-lg font-bold text-[#172B3A]">
+              Seller Application Activity
+            </h3>
+          </div>
+
+          <p className="mt-2 text-xs leading-5 text-gray-500">
+            Monthly applications created and applications approved or rejected
+            during review.
+          </p>
+        </div>
+
+        {loading ? (
+          <div className="flex h-[280px] items-center justify-center">
+            <Loader2 className="animate-spin text-[#172B3A]" size={28} />
+          </div>
+        ) : (
+          <SellerApplicationTrendChart data={reports.sellerApplicationTrends} />
+        )}
+      </section>
+
+      {/* =====================================
+          FOOTER
+      ====================================== */}
+
       <section className="flex flex-col justify-between gap-2 rounded-2xl bg-[#172B3A] p-5 text-white sm:flex-row sm:items-center sm:px-6">
         <div>
           <p className="text-sm font-semibold">Marketplace Analytics</p>
 
           <p className="mt-1 text-xs text-white/60">
-            Only successfully paid transactions are included in revenue.
+            Revenue includes successful payments. Listing and seller application
+            statistics reflect their recorded database statuses.
           </p>
         </div>
 
