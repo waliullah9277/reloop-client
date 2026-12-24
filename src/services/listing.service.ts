@@ -33,6 +33,7 @@ export interface PublicListing {
   views: number;
   createdAt: string;
   updatedAt: string;
+  availability?: "AVAILABLE" | "RESERVED" | "SOLD";
 }
 
 export interface PublicListingsPagination {
@@ -66,6 +67,36 @@ export interface PublicListingDetailsResponse {
   success: boolean;
   message: string;
   data: PublicListing;
+}
+
+export interface ListingReview {
+  id: string;
+  orderId: string;
+  reviewerId: string;
+  reviewerName?: string;
+  listingId: string;
+  listingTitle?: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ListingReviewsResponse {
+  success: boolean;
+  message: string;
+  data: {
+    listing: {
+      id: string;
+      title: string;
+    };
+    rating: {
+      average: number;
+      totalReviews: number;
+      breakdown: Record<1 | 2 | 3 | 4 | 5, number>;
+    };
+    reviews: ListingReview[];
+    pagination: PublicListingsPagination;
+  };
 }
 
 // Get all public listings
@@ -105,10 +136,31 @@ export async function getPublicListings(
 export async function getPublicListingById(
   listingId: string,
 ): Promise<PublicListingDetailsResponse> {
-  const url = `${API_ENDPOINTS.PUBLIC.LISTINGS}/${encodeURIComponent(listingId)}`;
+  return apiRequest<PublicListingDetailsResponse>(
+    API_ENDPOINTS.PUBLIC.LISTING_BY_ID(listingId),
+    {
+      method: "GET",
+      requiresAuth: false,
+    },
+  );
+}
 
-  return apiRequest<PublicListingDetailsResponse>(url, {
-    method: "GET",
-    requiresAuth: false,
+// Get reviews for one specific listing only
+export async function getPublicListingReviews(
+  listingId: string,
+  page = 1,
+  limit = 10,
+): Promise<ListingReviewsResponse> {
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
   });
+
+  return apiRequest<ListingReviewsResponse>(
+    `${API_ENDPOINTS.PUBLIC.LISTING_REVIEWS(listingId)}?${query.toString()}`,
+    {
+      method: "GET",
+      requiresAuth: false,
+    },
+  );
 }

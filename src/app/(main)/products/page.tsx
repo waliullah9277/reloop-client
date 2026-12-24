@@ -111,9 +111,9 @@ export default function ProductsPage() {
         if (isMounted) {
           setCategories(data);
 
-          const categorySlug = new URLSearchParams(
-            window.location.search,
-          ).get("category");
+          const categorySlug = new URLSearchParams(window.location.search).get(
+            "category",
+          );
 
           if (categorySlug) {
             const matchedCategory = data.find(
@@ -476,6 +476,7 @@ export default function ProductsPage() {
                   </select>
                 </div>
               </div>
+
               {/* Active Filter Tags */}
               {hasActiveFilters && (
                 <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -549,6 +550,7 @@ export default function ProductsPage() {
                   )}
                 </div>
               )}
+
               {/* Loading State */}
               {loading && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
@@ -569,6 +571,7 @@ export default function ProductsPage() {
                   ))}
                 </div>
               )}
+
               {/* Error State */}
               {!loading && error && (
                 <div className="rounded-xl border border-[#E47B5D]/20 bg-white px-5 py-12 text-center">
@@ -595,6 +598,7 @@ export default function ProductsPage() {
                   </button>
                 </div>
               )}
+
               {/* Empty State */}
               {!loading && !error && listings.length === 0 && (
                 <div className="rounded-xl border border-[#172B3A]/10 bg-white px-5 py-16 text-center">
@@ -608,8 +612,8 @@ export default function ProductsPage() {
                   </h3>
 
                   <p className="mt-2 text-sm text-[#849098]">
-                    We couldn't find any products matching your filters. Try
-                    changing your search or filters.
+                    We couldn&apos;t find any products matching your filters.
+                    Try changing your search or filters.
                   </p>
 
                   <button
@@ -621,7 +625,7 @@ export default function ProductsPage() {
                   </button>
                 </div>
               )}
-              
+
               {/* Product Grid */}
               {!loading && !error && listings.length > 0 && (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
@@ -629,6 +633,8 @@ export default function ProductsPage() {
                     const image =
                       listing.images?.[0]?.displayUrl ||
                       listing.images?.[0]?.url;
+
+                    const isSold = listing.availability === "SOLD";
 
                     return (
                       <motion.article
@@ -653,7 +659,9 @@ export default function ProductsPage() {
                                 src={image}
                                 alt={listing.title}
                                 loading="lazy"
-                                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                                className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-110 ${
+                                  isSold ? "grayscale-[35%]" : ""
+                                }`}
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
@@ -664,9 +672,15 @@ export default function ProductsPage() {
                               </div>
                             )}
 
-                            <span className="absolute left-2.5 top-2.5 rounded-full bg-[#D7F36B] px-2.5 py-1 text-[9px] font-bold text-[#172B3A] sm:text-[10px]">
-                              Approved
-                            </span>
+                            {isSold ? (
+                              <span className="absolute left-2.5 top-2.5 rounded-full bg-red-600 px-3 py-1.5 text-[10px] font-extrabold tracking-wider text-white shadow sm:text-xs">
+                                SOLD
+                              </span>
+                            ) : (
+                              <span className="absolute left-2.5 top-2.5 rounded-full bg-[#D7F36B] px-2.5 py-1 text-[9px] font-bold text-[#172B3A] sm:text-[10px]">
+                                Approved
+                              </span>
+                            )}
 
                             <span className="absolute bottom-2.5 left-2.5 rounded-md bg-[#E47B5D] px-2 py-1 text-[9px] font-bold text-white">
                               {formatCondition(listing.condition)}
@@ -717,9 +731,13 @@ export default function ProductsPage() {
 
                           <Link
                             href={`/products/${listing.id}`}
-                            className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#172B3A] text-xs font-bold text-white transition hover:bg-[#D7F36B] hover:text-[#172B3A]"
+                            className={`mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-bold transition ${
+                              isSold
+                                ? "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                : "bg-[#172B3A] text-white hover:bg-[#D7F36B] hover:text-[#172B3A]"
+                            }`}
                           >
-                            View Details
+                            {isSold ? "View Sold Product" : "View Details"}
                             <ArrowRight size={14} />
                           </Link>
                         </div>
@@ -728,7 +746,6 @@ export default function ProductsPage() {
                   })}
                 </div>
               )}
-
 
               {/* Pagination */}
               {!loading && !error && pagination.totalPages > 1 && (

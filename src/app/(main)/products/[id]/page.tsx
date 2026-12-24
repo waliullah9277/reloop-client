@@ -8,10 +8,13 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Package,
   ShieldCheck,
   ShoppingBag,
+  Star,
   Store,
   Truck,
 } from "lucide-react";
@@ -19,11 +22,13 @@ import { toast } from "sonner";
 
 import {
   getPublicListingById,
+  getPublicListingReviews,
   type PublicListing,
   type ListingCondition,
+  type ListingReview,
+  type ListingReviewsResponse,
 } from "@/services/listing.service";
 import { authClient } from "@/lib/auth-client";
-import SellerReviews from "@/components/reviews/seller-reviews";
 
 function formatPrice(price: number) {
   return `৳ ${price.toLocaleString("en-BD")}`;
@@ -38,6 +43,264 @@ function formatCondition(condition: ListingCondition) {
   };
 
   return labels[condition] || condition;
+}
+
+function formatDate(date: string) {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Recently";
+  }
+
+  return parsedDate.toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function RatingStars({ rating, size = 16 }: { rating: number; size?: number }) {
+  return (
+    <div className="flex items-center gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          size={size}
+          className={
+            star <= Math.round(rating)
+              ? "fill-[#E8A23A] text-[#E8A23A]"
+              : "text-[#D9D9D9]"
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+function ProductReviews({ listingId }: { listingId: string }) {
+  const [data, setData] = useState<ListingReviewsResponse["data"] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+
+  const fetchReviews = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const response = await getPublicListingReviews(listingId, page, 10);
+
+      setData(response.data);
+    } catch (error) {
+      console.error("Product reviews error:", error);
+
+      setData(null);
+
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Unable to load product reviews.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [listingId, page]);
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
+
+  const rating = data?.rating;
+  const pagination = data?.pagination;
+
+  return (
+    <section
+      id="product-reviews"
+      className="mt-10 rounded-3xl border border-[#E2E0D8] bg-white p-5 sm:p-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#E47B5D]">
+            Customer feedback
+          </p>
+
+          <h2 className="mt-2 font-heading text-2xl font-bold text-[#172B3A]">
+            Product Reviews
+          </h2>
+
+          <p className="mt-1 text-sm text-[#899198]">
+            Reviews from buyers who purchased this product.
+          </p>
+        </div>
+
+        {rating && rating.totalReviews > 0 && (
+          <div className="rounded-2xl bg-[#F6F4EE] px-5 py-3 text-center">
+            <p className="text-3xl font-bold text-[#172B3A]">
+              {rating.average.toFixed(1)}
+            </p>
+
+            <RatingStars rating={rating.average} size={14} />
+
+            <p className="mt-1 text-xs text-[#899198]">
+              {rating.totalReviews}{" "}
+              {rating.totalReviews === 1 ? "review" : "reviews"}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <div className="mt-7 space-y-4">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="animate-pulse rounded-2xl bg-[#F6F4EE] p-5"
+            >
+              <div className="h-4 w-32 rounded bg-[#E2E0D8]" />
+              <div className="mt-3 h-3 w-24 rounded bg-[#E2E0D8]" />
+              <div className="mt-4 h-3 w-full rounded bg-[#E2E0D8]" />
+            </div>
+          ))}
+        </div>
+      ) : !data || data.rating.totalReviews === 0 ? (
+        <div className="mt-7 rounded-2xl bg-[#F6F4EE] px-5 py-12 text-center">
+          <Star size={34} className="mx-auto text-[#C4C8C8]" />
+
+          <h3 className="mt-3 font-semibold text-[#172B3A]">No reviews yet</h3>
+
+          <p className="mt-1 text-sm text-[#899198]">
+            This product has not received any reviews yet.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Rating Breakdown */}
+          <div className="mt-7 rounded-2xl bg-[#F6F4EE] p-5">
+            <h3 className="mb-4 text-sm font-bold text-[#172B3A]">
+              Rating Breakdown
+            </h3>
+
+            <div className="space-y-3">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count =
+                  data.rating.breakdown[star as 1 | 2 | 3 | 4 | 5] || 0;
+
+                const percentage =
+                  data.rating.totalReviews > 0
+                    ? (count / data.rating.totalReviews) * 100
+                    : 0;
+
+                return (
+                  <div key={star} className="flex items-center gap-3">
+                    <div className="flex w-12 shrink-0 items-center gap-1 text-sm font-medium text-[#65717A]">
+                      {star}
+                      <Star
+                        size={13}
+                        className="fill-[#E8A23A] text-[#E8A23A]"
+                      />
+                    </div>
+
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E2E0D8]">
+                      <div
+                        className="h-full rounded-full bg-[#E8A23A] transition-all"
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+
+                    <span className="w-8 text-right text-xs text-[#899198]">
+                      {count}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Individual Product Reviews */}
+          <div className="mt-7 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-heading text-lg font-bold text-[#172B3A]">
+                Buyer Reviews
+              </h3>
+
+              <span className="text-xs text-[#899198]">
+                {pagination?.total || 0} total
+              </span>
+            </div>
+
+            {data.reviews.map((review: ListingReview) => (
+              <article
+                key={review.id}
+                className="rounded-2xl border border-[#EAE8E0] p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#172B3A] text-sm font-bold text-[#D7F36B]">
+                      {(review.reviewerName || "B").charAt(0).toUpperCase()}
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#172B3A]">
+                        {review.reviewerName || "ReLoop Buyer"}
+                      </p>
+
+                      <p className="mt-0.5 text-xs text-[#899198]">
+                        {formatDate(review.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <RatingStars rating={review.rating} size={14} />
+                    <span className="ml-1 text-xs font-bold text-[#172B3A]">
+                      {review.rating}/5
+                    </span>
+                  </div>
+                </div>
+
+                <p className="mt-4 whitespace-pre-line text-sm leading-7 text-[#65717A]">
+                  {review.comment}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAE8E0] pt-5">
+              <p className="text-xs text-[#899198]">
+                Page {pagination.page} of {pagination.totalPages}
+              </p>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                  disabled={page <= 1 || loading}
+                  className="flex h-10 items-center gap-1 rounded-lg border border-[#E2E0D8] px-3 text-sm font-semibold text-[#172B3A] transition hover:bg-[#F6F4EE] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ChevronLeft size={16} />
+                  Previous
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPage((current) =>
+                      Math.min(pagination.totalPages, current + 1),
+                    )
+                  }
+                  disabled={page >= pagination.totalPages || loading}
+                  className="flex h-10 items-center gap-1 rounded-lg border border-[#E2E0D8] px-3 text-sm font-semibold text-[#172B3A] transition hover:bg-[#F6F4EE] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
 }
 
 function ProductDetailsContent() {
@@ -80,6 +343,18 @@ function ProductDetailsContent() {
 
   async function handleBuyNow() {
     if (!listing || buyLoading) return;
+
+    if (
+      listing.availability === "SOLD" ||
+      listing.availability === "RESERVED"
+    ) {
+      toast.error(
+        listing.availability === "SOLD"
+          ? "This product has already been sold."
+          : "This product is currently reserved.",
+      );
+      return;
+    }
 
     try {
       setBuyLoading(true);
@@ -147,8 +422,7 @@ function ProductDetailsContent() {
           </h1>
 
           <p className="mt-2 text-sm leading-6 text-[#65717A]">
-            This product may have been sold, reserved, or removed from the
-            marketplace.
+            This product may have been removed from the marketplace.
           </p>
 
           <Link
@@ -167,6 +441,10 @@ function ProductDetailsContent() {
 
   const activeImage =
     images[selectedImage]?.displayUrl || images[selectedImage]?.url || "";
+
+  const isSold = listing.availability === "SOLD";
+  const isReserved = listing.availability === "RESERVED";
+  const cannotBuy = isSold || isReserved;
 
   return (
     <main className="min-h-screen bg-[#F6F4EE]">
@@ -220,8 +498,20 @@ function ProductDetailsContent() {
                   </div>
                 )}
 
-                <span className="absolute left-4 top-4 rounded-full bg-[#D7F36B] px-4 py-2 text-xs font-bold text-[#172B3A]">
-                  Approved Listing
+                <span
+                  className={`absolute left-4 top-4 rounded-full px-4 py-2 text-xs font-bold ${
+                    isSold
+                      ? "bg-red-100 text-red-700"
+                      : isReserved
+                        ? "bg-amber-100 text-amber-800"
+                        : "bg-[#D7F36B] text-[#172B3A]"
+                  }`}
+                >
+                  {isSold
+                    ? "SOLD"
+                    : isReserved
+                      ? "RESERVED"
+                      : "Approved Listing"}
                 </span>
               </div>
 
@@ -333,16 +623,29 @@ function ProductDetailsContent() {
               </div>
 
               {/* Buy Now */}
-              <button
-                type="button"
-                onClick={handleBuyNow}
-                disabled={buyLoading}
-                className="mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 text-sm font-bold text-white transition hover:bg-[#263F50] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {buyLoading ? "Please wait..." : "Buy Now"}
+              {cannotBuy ? (
+                <div
+                  className={`mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold ${
+                    isSold
+                      ? "bg-red-50 text-red-700"
+                      : "bg-amber-50 text-amber-800"
+                  }`}
+                >
+                  <Package size={18} />
+                  {isSold ? "This Product Has Been Sold" : "Currently Reserved"}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={buyLoading}
+                  className="mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 text-sm font-bold text-white transition hover:bg-[#263F50] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {buyLoading ? "Please wait..." : "Buy Now"}
 
-                {!buyLoading && <ArrowRight size={18} />}
-              </button>
+                  {!buyLoading && <ArrowRight size={18} />}
+                </button>
+              )}
 
               <div className="mt-5 grid grid-cols-2 gap-3 text-xs text-[#65717A]">
                 <div className="flex items-center gap-2">
@@ -356,18 +659,16 @@ function ProductDetailsContent() {
                 </div>
               </div>
 
-              <p className="mt-4 text-center text-[11px] leading-5 text-[#899198]">
-                You must sign in with a buyer account to place an order.
-              </p>
+              {!cannotBuy && (
+                <p className="mt-4 text-center text-[11px] leading-5 text-[#899198]">
+                  You must sign in with a buyer account to place an order.
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Seller Reviews */}
-          {listing.seller?.id && (
-            <div className="mt-10 rounded-3xl border border-[#E2E0D8] bg-white p-5 sm:p-8">
-              <SellerReviews sellerId={listing.seller.id} />
-            </div>
-          )}
+          {/* Only reviews for this listing */}
+          <ProductReviews listingId={listingId} />
         </div>
       </section>
     </main>

@@ -6,14 +6,17 @@ export const API_ENDPOINTS = {
     USERS: `${API_BASE_URL}/api/admin/users`,
     USER_BAN: (userId: string) =>
       `${API_BASE_URL}/api/admin/users/${encodeURIComponent(userId)}/ban`,
+
     SELLER_APPLICATIONS: `${API_BASE_URL}/api/admin/seller-applications`,
     SELLER_APPLICATION_STATUS: (userId: string) =>
       `${API_BASE_URL}/api/admin/seller-applications/${encodeURIComponent(userId)}/status`,
+
     CATEGORIES: `${API_BASE_URL}/api/admin/categories`,
     CATEGORY_BY_ID: (id: string) =>
       `${API_BASE_URL}/api/admin/categories/${encodeURIComponent(id)}`,
     CATEGORY_STATUS: (id: string) =>
       `${API_BASE_URL}/api/admin/categories/${encodeURIComponent(id)}/status`,
+
     LISTINGS: `${API_BASE_URL}/api/admin/listings`,
     LISTING_BY_ID: (id: string) =>
       `${API_BASE_URL}/api/admin/listings/${encodeURIComponent(id)}`,
@@ -25,6 +28,8 @@ export const API_ENDPOINTS = {
     LISTINGS: `${API_BASE_URL}/api/listings`,
     LISTING_BY_ID: (id: string) =>
       `${API_BASE_URL}/api/listings/${encodeURIComponent(id)}`,
+    LISTING_REVIEWS: (listingId: string) =>
+      `${API_BASE_URL}/api/listings/${encodeURIComponent(listingId)}/reviews`,
   },
 
   CATEGORIES: {
@@ -55,8 +60,6 @@ export const API_ENDPOINTS = {
     MY_REVIEWS: `${API_BASE_URL}/api/reviews/my-reviews`,
     ORDER_STATUS: (orderId: string) =>
       `${API_BASE_URL}/api/reviews/order/${encodeURIComponent(orderId)}/status`,
-    SELLER_REVIEWS: (sellerId: string) =>
-      `${API_BASE_URL}/api/sellers/${encodeURIComponent(sellerId)}/reviews`,
   },
 
   AUTH: {
