@@ -1,12 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   Package,
   ShoppingBag,
   Wallet,
-  ChartNoAxesCombined,
   Plus,
   ArrowUpRight,
   ArrowRight,
@@ -17,6 +17,7 @@ import {
   Loader2,
   AlertCircle,
   Truck,
+  CalendarDays,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -24,6 +25,28 @@ import {
   getSellerDashboardStats,
   type SellerDashboardStats,
 } from "@/services/admin.service";
+
+/* -------------------------------------------------------
+   TYPES
+------------------------------------------------------- */
+
+type SellerRecentOrder = {
+  id: string;
+  orderNumber: string;
+  buyerName: string;
+  product: {
+    title: string;
+    image: string;
+  };
+  totalAmount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+};
+
+/* -------------------------------------------------------
+   QUICK ACTIONS
+------------------------------------------------------- */
 
 const quickActions = [
   {
@@ -49,6 +72,10 @@ const quickActions = [
   },
 ];
 
+/* -------------------------------------------------------
+   HELPERS
+------------------------------------------------------- */
+
 const formatCurrency = (amount: number) => {
   return new Intl.NumberFormat("en-BD", {
     style: "currency",
@@ -57,8 +84,81 @@ const formatCurrency = (amount: number) => {
   }).format(amount);
 };
 
+function formatOrderCurrency(amount: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("en-BD", {
+      style: "currency",
+      currency: currency || "BDT",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return formatCurrency(amount);
+  }
+}
+
+function formatOrderDate(date: string) {
+  if (!date) {
+    return "Recently";
+  }
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Recently";
+  }
+
+  return parsedDate.toLocaleDateString("en-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function getOrderStatusLabel(status: string) {
+  const normalizedStatus = status.toUpperCase();
+
+  const labels: Record<string, string> = {
+    PLACED: "New Order",
+    PENDING: "Pending",
+    CONFIRMED: "Confirmed",
+    SHIPPED: "Shipped",
+    DELIVERED: "Delivered",
+    CANCELLED: "Cancelled",
+  };
+
+  return labels[normalizedStatus] || normalizedStatus;
+}
+
+function getOrderStatusStyle(status: string) {
+  switch (status.toUpperCase()) {
+    case "PLACED":
+    case "PENDING":
+      return "bg-amber-100 text-amber-800";
+
+    case "CONFIRMED":
+      return "bg-blue-100 text-blue-800";
+
+    case "SHIPPED":
+      return "bg-violet-100 text-violet-800";
+
+    case "DELIVERED":
+      return "bg-emerald-100 text-emerald-800";
+
+    case "CANCELLED":
+      return "bg-red-100 text-red-700";
+
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+}
+
+/* -------------------------------------------------------
+   SELLER DASHBOARD
+------------------------------------------------------- */
+
 export default function SellerDashboardPage() {
   const [stats, setStats] = useState<SellerDashboardStats | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +186,13 @@ export default function SellerDashboardPage() {
   useEffect(() => {
     void fetchDashboardStats();
   }, [fetchDashboardStats]);
+
+  // The backend now returns the latest five paid orders.
+  const recentOrders = (stats?.recentOrders || []) as SellerRecentOrder[];
+
+  /* -------------------------------------------------------
+     STATISTICS
+  ------------------------------------------------------- */
 
   const statCards = [
     {
@@ -146,6 +253,10 @@ export default function SellerDashboardPage() {
     },
   ];
 
+  /* -------------------------------------------------------
+     UI
+  ------------------------------------------------------- */
+
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
@@ -177,6 +288,7 @@ export default function SellerDashboardPage() {
         </div>
 
         <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[35px] border-white/5" />
+
         <div className="pointer-events-none absolute -bottom-28 right-28 h-64 w-64 rounded-full border-[35px] border-white/5" />
       </section>
 
@@ -314,7 +426,10 @@ export default function SellerDashboardPage() {
         </div>
       </section>
 
-      {/* Recent Orders */}
+      {/* -------------------------------------------------------
+          RECENT ORDERS
+      ------------------------------------------------------- */}
+
       <section className="overflow-hidden rounded-2xl border border-[#eae8df] bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eae8df] p-5 sm:p-6">
           <div>
@@ -336,21 +451,122 @@ export default function SellerDashboardPage() {
           </Link>
         </div>
 
-        <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F6F4EE] text-[#172B3A]">
-            <ShoppingBag size={28} />
+        {/* Loading State */}
+        {loading ? (
+          <div className="space-y-4 p-5 sm:p-6">
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="flex animate-pulse items-center gap-4">
+                <div className="h-14 w-14 shrink-0 rounded-xl bg-[#EAE8DF]" />
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-4 w-40 max-w-full rounded bg-[#EAE8DF]" />
+                  <div className="h-3 w-28 rounded bg-[#EAE8DF]" />
+                </div>
+
+                <div className="hidden h-6 w-20 rounded-full bg-[#EAE8DF] sm:block" />
+
+                <div className="h-4 w-20 rounded bg-[#EAE8DF]" />
+              </div>
+            ))}
           </div>
+        ) : error ? (
+          /* Error State */
+          <div className="px-5 py-10 text-center">
+            <AlertCircle size={28} className="mx-auto text-red-500" />
 
-          <h3 className="mt-5 font-semibold text-[#172B3A]">No Orders Yet</h3>
+            <p className="mt-3 text-sm font-medium text-red-600">
+              Unable to load recent orders.
+            </p>
 
-          <p className="mt-2 max-w-sm text-sm leading-6 text-gray-500">
-            Your customer orders will appear here once buyers start purchasing
-            your products.
-          </p>
-        </div>
+            <button
+              type="button"
+              onClick={fetchDashboardStats}
+              className="mt-3 text-sm font-semibold text-[#172B3A] underline underline-offset-4"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : recentOrders.length === 0 ? (
+          /* Empty State */
+          <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F6F4EE] text-[#172B3A]">
+              <ShoppingBag size={28} />
+            </div>
+
+            <h3 className="mt-5 font-semibold text-[#172B3A]">No Orders Yet</h3>
+
+            <p className="mt-2 max-w-sm text-sm leading-6 text-gray-500">
+              Your customer orders will appear here once buyers successfully
+              purchase your products.
+            </p>
+          </div>
+        ) : (
+          /* Recent Orders List */
+          <div className="divide-y divide-[#EAE8DF]">
+            {recentOrders.map((order) => (
+              <div
+                key={order.id}
+                className="flex flex-col gap-4 p-5 transition hover:bg-[#FAFAF7] sm:flex-row sm:items-center sm:p-6"
+              >
+                {/* Product Image */}
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#F6F4EE]">
+                    {order.product?.image ? (
+                      <Image
+                        src={order.product.image}
+                        alt={order.product.title || "Product"}
+                        fill
+                        unoptimized
+                        sizes="56px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <Package size={23} className="text-[#87919A]" />
+                    )}
+                  </div>
+
+                  {/* Order Information */}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-[#172B3A]">
+                      {order.product?.title || "Product"}
+                    </p>
+
+                    <p className="mt-1 truncate text-xs text-gray-500">
+                      Order #{order.orderNumber || order.id}
+                    </p>
+
+                    <p className="mt-1 truncate text-xs text-gray-500">
+                      Buyer: {order.buyerName || "ReLoop Buyer"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Status and Amount */}
+                <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
+                  <div className="space-y-2 sm:text-right">
+                    <span
+                      className={`inline-flex rounded-full px-3 py-1.5 text-[11px] font-bold ${getOrderStatusStyle(order.status)}`}
+                    >
+                      {getOrderStatusLabel(order.status)}
+                    </span>
+
+                    <div className="flex items-center gap-1.5 text-xs text-gray-500 sm:justify-end">
+                      <CalendarDays size={13} />
+                      {formatOrderDate(order.createdAt)}
+                    </div>
+                  </div>
+
+                  <p className="min-w-24 text-base font-bold text-[#172B3A] sm:text-right">
+                    {formatOrderCurrency(order.totalAmount, order.currency)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Store Activity */}
+      {/* Store Activity and Earnings */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#eae8df] bg-white p-6">
           <div className="flex items-center gap-3">
@@ -391,7 +607,9 @@ export default function SellerDashboardPage() {
             <p className="text-sm text-gray-500">
               {loading
                 ? "Loading earnings..."
-                : `Your current revenue is ${formatCurrency(stats?.orders.revenue ?? 0)}.`}
+                : `Your current revenue is ${formatCurrency(
+                    stats?.orders.revenue ?? 0,
+                  )}.`}
             </p>
           </div>
 
