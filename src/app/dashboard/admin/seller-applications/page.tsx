@@ -38,6 +38,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import SellerNidDocumentViewer from "@/components/admin/seller-nid-document-viewer";
+
 const PAGE_LIMIT = 10;
 
 type StatusFilter = "ALL" | SellerApplicationStatus;
@@ -177,6 +179,11 @@ export default function AdminSellerApplicationsPage() {
     application: SellerApplication,
     status: "APPROVED" | "REJECTED",
   ) => {
+    if (status === "APPROVED" && !application.hasNidDocument) {
+      toast.error("Cannot approve seller without a submitted NID document.");
+      return;
+    }
+
     setActionApplication(application);
     setActionType(status);
   };
@@ -666,27 +673,23 @@ export default function AdminSellerApplicationsPage() {
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-500">Submitted Document</p>
+                    <p className="text-xs text-gray-500">
+                      NID Verification Document
+                    </p>
 
-                    {selectedApplication.documentUrl ||
-                    selectedApplication.nidOrDocument ? (
-                      <a
-                        href={
-                          selectedApplication.documentUrl ||
-                          selectedApplication.nidOrDocument
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-2 font-semibold text-[#E47B5D] hover:underline"
-                      >
-                        <FileText size={15} />
-                        View Document
-                      </a>
-                    ) : (
-                      <p className="mt-1 text-gray-500">
-                        No document provided.
-                      </p>
-                    )}
+                    <SellerNidDocumentViewer
+                      userId={selectedApplication.userId}
+                      hasPrivateDocument={Boolean(
+                        selectedApplication.hasNidDocument,
+                      )}
+                      legacyDocumentUrl={
+                        selectedApplication.hasNidDocument
+                          ? undefined
+                          : selectedApplication.documentUrl ||
+                            selectedApplication.nidOrDocument ||
+                            undefined
+                      }
+                    />
                   </div>
                 </div>
               </div>

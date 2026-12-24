@@ -112,6 +112,7 @@ export type SellerApplication = {
   reviewedAt?: string | null;
   createdAt: string | null;
   updatedAt?: string | null;
+  hasNidDocument?: boolean;
 
   applicant: {
     id: string;

@@ -77,7 +77,11 @@ export const sellerNavItems: DashboardNavItem[] = [
   },
   { label: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
   { label: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
-  { label: "Store Settings", href: "/dashboard/seller/settings", icon: Store },
+  {
+    label: "Profile Management",
+    href: "/dashboard/seller/settings",
+    icon: Store,
+  },
 ];
 
 export const adminNavItems: DashboardNavItem[] = [
@@ -150,10 +154,7 @@ export default function DashboardShell({
           {navItems.map((item) => {
             const Icon = item.icon;
 
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard/seller" &&
-                pathname.startsWith(`${item.href}/`));
+            const isActive = pathname === item.href;
 
             return (
               <Link
@@ -231,7 +232,6 @@ export default function DashboardShell({
 
       {/* Main Content */}
       <main className="min-w-0 w-full flex-1">
-        {/* Dashboard Header */}
         <header className="relative z-30 flex h-20 items-center justify-between border-b border-[#e8e6de] bg-white px-4 sm:px-7 lg:px-9">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -279,7 +279,6 @@ export default function DashboardShell({
           </div>
         </header>
 
-        {/* Dashboard Content */}
         <div className="mx-auto w-full max-w-[1500px] p-4 sm:p-7 lg:p-9">
           {children}
         </div>
