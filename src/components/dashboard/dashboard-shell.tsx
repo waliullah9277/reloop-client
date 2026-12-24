@@ -14,7 +14,6 @@ import {
   Menu,
   X,
   Search,
-  Bell,
   LogOut,
   ArrowUpRight,
   Package,
@@ -28,6 +27,8 @@ import {
   ChartNoAxesCombined,
   type LucideIcon,
 } from "lucide-react";
+
+import NotificationBell from "@/components/dashboard/notification-bell";
 
 export type DashboardNavItem = {
   label: string;
@@ -312,15 +313,7 @@ export default function DashboardShell({
               <Search size={19} />
             </Link>
 
-            <button
-              type="button"
-              aria-label="Notifications"
-              disabled
-              title="Notifications will be connected later"
-              className="cursor-not-allowed rounded-xl p-2.5 text-gray-400"
-            >
-              <Bell size={19} />
-            </button>
+            <NotificationBell />
 
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D7F36B] text-sm font-bold text-[#172B3A]">
               R

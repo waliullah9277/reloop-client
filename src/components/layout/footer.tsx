@@ -2,21 +2,31 @@ import Link from "next/link";
 import { Recycle, ArrowUpRight } from "lucide-react";
 import { FaLinkedinIn, FaGithub, FaXTwitter } from "react-icons/fa6";
 
+// ==========================================
+// FOOTER LINKS
+// ==========================================
+
 const footerLinks = {
   Explore: [
     { name: "Home", href: "/" },
     { name: "Products", href: "/products" },
-    { name: "Categories", href: "/#categories" },
+    { name: "Categories", href: "/categories" },
   ],
+
   Account: [
     { name: "Sign in", href: "/login" },
     { name: "Create account", href: "/register" },
   ],
+
   Company: [
     { name: "About us", href: "/about" },
     { name: "Contact", href: "/contact" },
   ],
 };
+
+// ==========================================
+// SOCIAL LINKS
+// ==========================================
 
 const socials = [
   {
@@ -30,18 +40,22 @@ const socials = [
     icon: FaGithub,
   },
   {
-    name: "Twitter",
+    name: "X",
     href: "https://x.com/",
     icon: FaXTwitter,
   },
 ];
+
+// ==========================================
+// FOOTER
+// ==========================================
 
 export default function Footer() {
   return (
     <footer className="bg-[#172B3A] text-white">
       <div className="mx-auto flex w-full max-w-7xl flex-col px-4 pb-8 pt-14 sm:px-6 lg:px-8">
         <div className="grid gap-12 border-b border-white/10 pb-12 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
-          {/* Brand */}
+          {/* BRAND */}
           <div>
             <Link href="/" className="inline-flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7F36B] text-[#172B3A]">
@@ -52,6 +66,7 @@ export default function Footer() {
                 <span className="block font-heading text-2xl font-bold">
                   ReLoop
                 </span>
+
                 <span className="mt-1 block text-[9px] font-semibold tracking-[0.15em] text-white/60">
                   BUY SMART. SELL AGAIN.
                 </span>
@@ -63,6 +78,7 @@ export default function Footer() {
               items a second life with ReLoop.
             </p>
 
+            {/* SOCIAL LINKS */}
             <div className="mt-6 flex items-center gap-3">
               {socials.map((social) => {
                 const Icon = social.icon;
@@ -83,7 +99,7 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Footer link groups */}
+          {/* FOOTER LINK GROUPS */}
           {Object.entries(footerLinks).map(([heading, links]) => (
             <div key={heading}>
               <h3 className="mb-5 text-sm font-bold text-white">{heading}</h3>
@@ -104,7 +120,7 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Bottom */}
+        {/* BOTTOM */}
         <div className="flex flex-col items-center justify-between gap-4 pt-7 text-center sm:flex-row sm:text-left">
           <p className="text-xs text-white/50">
             © 2026 ReLoop. All rights reserved.

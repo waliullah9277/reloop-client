@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+
 import DashboardShell, {
   sellerNavItems,
 } from "@/components/dashboard/dashboard-shell";
-import { getAuthenticatedUser, getUserDashboardPath } from "@/lib/server-auth";
+
+import { getAuthenticatedUser } from "@/lib/server-auth";
 
 export const instant = false;
 
@@ -25,10 +27,12 @@ export default async function SellerLayout({
     redirect("/login");
   }
 
+  // Only SELLER role can access Seller Dashboard.
   if (user.role !== "SELLER") {
-    redirect(getUserDashboardPath(user));
+    redirect("/unauthorized");
   }
 
+  // Pending or rejected sellers cannot access the dashboard.
   if (user.sellerStatus !== "APPROVED") {
     redirect("/seller-status");
   }

@@ -1,3 +1,5 @@
+// src/lib/api/endpoints.ts
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export const API_ENDPOINTS = {
@@ -76,9 +78,6 @@ export const API_ENDPOINTS = {
   },
 
   BUYER: {
-    // Buyer Profile Management
-    PROFILE: `${API_BASE_URL}/api/buyer/profile`,
-
     DASHBOARD: `${API_BASE_URL}/api/orders/dashboard`,
     MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     ORDER_BY_ID: (id: string) =>
@@ -109,6 +108,14 @@ export const API_ENDPOINTS = {
       `${API_BASE_URL}/api/reviews/order/${encodeURIComponent(orderId)}/status`,
     SELLER_REVIEWS: (sellerId: string) =>
       `${API_BASE_URL}/api/sellers/${encodeURIComponent(sellerId)}/reviews`,
+  },
+
+  NOTIFICATIONS: {
+    BASE: `${API_BASE_URL}/api/notifications`,
+    UNREAD_COUNT: `${API_BASE_URL}/api/notifications/unread-count`,
+    MARK_READ: (notificationId: string) =>
+      `${API_BASE_URL}/api/notifications/${encodeURIComponent(notificationId)}/read`,
+    MARK_ALL_READ: `${API_BASE_URL}/api/notifications/read-all`,
   },
 
   AUTH: {

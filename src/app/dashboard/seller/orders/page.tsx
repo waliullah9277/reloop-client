@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
-  ArrowDownUp,
   CalendarDays,
   CheckCircle2,
   ChevronDown,
@@ -19,10 +18,18 @@ import {
   ShoppingBag,
   Truck,
   User,
-  X,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   getSellerOrders,
@@ -39,6 +46,13 @@ type StatusFilter =
   | "SHIPPED"
   | "DELIVERED"
   | "CANCELLED";
+
+type OrderStatusAction = "CONFIRMED" | "SHIPPED" | "CANCELLED";
+
+type ConfirmationState = {
+  orderId: string;
+  status: OrderStatusAction;
+};
 
 const FILTERS: { label: string; value: StatusFilter }[] = [
   { label: "All Orders", value: "ALL" },
@@ -115,6 +129,40 @@ function getNextActions(status: OrderStatus) {
   }
 }
 
+function getConfirmationContent(status: OrderStatusAction) {
+  switch (status) {
+    case "CONFIRMED":
+      return {
+        title: "Confirm this order?",
+        description:
+          "Are you sure you want to confirm this customer's order? The order status will be updated to Confirmed.",
+        buttonLabel: "Yes, Confirm Order",
+        iconClass: "bg-blue-100 text-blue-700",
+        buttonClass: "bg-[#D7F36B] text-[#172B3A] hover:bg-[#c8e75c]",
+      };
+
+    case "SHIPPED":
+      return {
+        title: "Mark order as shipped?",
+        description:
+          "Confirm that this product has been shipped. The buyer will be able to track the updated order status.",
+        buttonLabel: "Yes, Mark as Shipped",
+        iconClass: "bg-violet-100 text-violet-700",
+        buttonClass: "bg-[#172B3A] text-white hover:bg-[#263F50]",
+      };
+
+    case "CANCELLED":
+      return {
+        title: "Cancel this order?",
+        description:
+          "Are you sure you want to cancel this order? Please review the order details before continuing.",
+        buttonLabel: "Yes, Cancel Order",
+        iconClass: "bg-red-100 text-red-700",
+        buttonClass: "bg-red-600 text-white hover:bg-red-700",
+      };
+  }
+}
+
 export default function SellerOrdersPage() {
   const [orders, setOrders] = useState<BuyerOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,6 +173,11 @@ export default function SellerOrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState<string | null>(null);
   const [updatingOrder, setUpdatingOrder] = useState<string | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+
+  // Custom confirmation Dialog state
+  const [confirmation, setConfirmation] = useState<ConfirmationState | null>(
+    null,
+  );
 
   const fetchOrders = useCallback(
     async (showRefresh = false) => {
@@ -144,6 +197,7 @@ export default function SellerOrdersPage() {
         setOrders(response.data.orders || []);
       } catch (error) {
         console.error("Failed to load seller orders:", error);
+
         toast.error(
           error instanceof Error ? error.message : "Failed to load orders.",
         );
@@ -192,20 +246,19 @@ export default function SellerOrdersPage() {
     };
   }, [orders]);
 
-  const handleStatusUpdate = async (
-    orderId: string,
-    status: "CONFIRMED" | "SHIPPED" | "CANCELLED",
-  ) => {
-    const actionLabel =
-      status === "CONFIRMED"
-        ? "confirm this order"
-        : status === "SHIPPED"
-          ? "mark this order as shipped"
-          : "cancel this order";
+  // Open confirmation Dialog
+  const requestStatusUpdate = (orderId: string, status: OrderStatusAction) => {
+    setConfirmation({
+      orderId,
+      status,
+    });
+  };
 
-    if (!window.confirm(`Are you sure you want to ${actionLabel}?`)) {
-      return;
-    }
+  // Execute the action only after user confirms in Dialog
+  const handleStatusUpdate = async () => {
+    if (!confirmation || updatingOrder) return;
+
+    const { orderId, status } = confirmation;
 
     try {
       setUpdatingOrder(orderId);
@@ -220,9 +273,13 @@ export default function SellerOrdersPage() {
             : "Order cancelled successfully.",
       );
 
+      // Close Dialog after successful update
+      setConfirmation(null);
+
       await fetchOrders(true);
     } catch (error) {
       console.error("Failed to update order:", error);
+
       toast.error(
         error instanceof Error ? error.message : "Could not update order.",
       );
@@ -243,9 +300,11 @@ export default function SellerOrdersPage() {
       setExpandedOrder(orderId);
 
       const response = await getSellerOrderById(orderId);
+
       setSelectedOrder(response.data.id);
     } catch (error) {
       console.error("Failed to load order details:", error);
+
       toast.error("Could not load order details.");
       setExpandedOrder(null);
     } finally {
@@ -256,6 +315,18 @@ export default function SellerOrdersPage() {
   const getCurrentOrder = (orderId: string) => {
     return orders.find((order) => order.id === orderId);
   };
+
+  const confirmationOrder = confirmation
+    ? getCurrentOrder(confirmation.orderId)
+    : undefined;
+
+  const isConfirming = Boolean(
+    confirmation && updatingOrder === confirmation.orderId,
+  );
+
+  const confirmationContent = confirmation
+    ? getConfirmationContent(confirmation.status)
+    : null;
 
   return (
     <div className="min-h-screen space-y-7 bg-[#F6F4EE] p-4 sm:p-6 lg:p-8">
@@ -328,6 +399,7 @@ export default function SellerOrdersPage() {
               <h2 className="text-lg font-bold text-[#172B3A]">
                 Customer Orders
               </h2>
+
               <p className="mt-1 text-sm text-[#87919A]">
                 Review and manage orders placed by customers.
               </p>
@@ -338,6 +410,7 @@ export default function SellerOrdersPage() {
                 size={18}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9AA3A9]"
               />
+
               <input
                 type="search"
                 value={search}
@@ -478,6 +551,7 @@ export default function SellerOrdersPage() {
                         className="inline-flex items-center gap-2 rounded-xl border border-[#DCE1DA] px-3.5 py-2.5 text-xs font-semibold text-[#172B3A] transition hover:bg-[#F1F2EC]"
                       >
                         {isExpanded ? "Hide Details" : "View Details"}
+
                         {isExpanded ? (
                           <ChevronUp size={15} />
                         ) : (
@@ -491,7 +565,7 @@ export default function SellerOrdersPage() {
                           type="button"
                           disabled={isUpdating}
                           onClick={() =>
-                            void handleStatusUpdate(order.id, action.status)
+                            requestStatusUpdate(order.id, action.status)
                           }
                           className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                             action.status === "CANCELLED"
@@ -548,10 +622,12 @@ export default function SellerOrdersPage() {
       {/* Seller delivery responsibility note */}
       <div className="flex items-start gap-3 rounded-2xl border border-[#DCE5C4] bg-[#F4F8E9] p-4">
         <AlertCircle size={19} className="mt-0.5 shrink-0 text-[#647C2D]" />
+
         <div>
           <p className="text-sm font-bold text-[#34451B]">
             Delivery confirmation
           </p>
+
           <p className="mt-1 text-xs leading-5 text-[#66754B]">
             Once you mark an order as shipped, the buyer will confirm delivery
             after receiving the product. You cannot mark an order as delivered
@@ -559,6 +635,104 @@ export default function SellerOrdersPage() {
           </p>
         </div>
       </div>
+
+      {/* Order Status Confirmation Dialog */}
+      <Dialog
+        open={Boolean(confirmation)}
+        onOpenChange={(open) => {
+          if (!open && !isConfirming) {
+            setConfirmation(null);
+          }
+        }}
+      >
+        <DialogContent className="rounded-2xl border border-[#E5E5DC] bg-white p-6 shadow-2xl sm:max-w-[440px]">
+          {confirmation && confirmationContent && (
+            <>
+              <DialogHeader className="text-left">
+                <div
+                  className={`mb-2 flex h-14 w-14 items-center justify-center rounded-2xl ${confirmationContent.iconClass}`}
+                >
+                  {confirmation.status === "CONFIRMED" ? (
+                    <CheckCircle2 size={26} />
+                  ) : confirmation.status === "SHIPPED" ? (
+                    <Truck size={26} />
+                  ) : (
+                    <XCircle size={26} />
+                  )}
+                </div>
+
+                <DialogTitle className="text-xl font-bold text-[#172B3A]">
+                  {confirmationContent.title}
+                </DialogTitle>
+
+                <DialogDescription className="text-sm leading-6 text-[#73808A]">
+                  {confirmationContent.description}
+                </DialogDescription>
+              </DialogHeader>
+
+              {/* Selected Order Information */}
+              {confirmationOrder && (
+                <div className="my-2 rounded-xl border border-[#E8EAE2] bg-[#F6F4EE] p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#87919A]">
+                    Order Information
+                  </p>
+
+                  <p className="mt-2 text-sm font-bold text-[#172B3A]">
+                    {confirmationOrder.product?.title || "Product"}
+                  </p>
+
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[#87919A]">Order ID</span>
+
+                    <span className="font-semibold text-[#344451]">
+                      #
+                      {confirmationOrder.orderNumber ||
+                        confirmationOrder.id.slice(-8)}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-between gap-3 text-xs">
+                    <span className="text-[#87919A]">Total Amount</span>
+
+                    <span className="font-bold text-[#172B3A]">
+                      {formatPrice(
+                        confirmationOrder.totalAmount,
+                        confirmationOrder.currency,
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <DialogFooter className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  disabled={isConfirming}
+                  onClick={() => setConfirmation(null)}
+                  className="inline-flex items-center justify-center rounded-xl border border-[#DCE1DA] bg-white px-5 py-3 text-sm font-semibold text-[#344451] transition hover:bg-[#F6F4EE] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Go Back
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isConfirming}
+                  onClick={() => void handleStatusUpdate()}
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${confirmationContent.buttonClass}`}
+                >
+                  {isConfirming && (
+                    <Loader2 size={16} className="animate-spin" />
+                  )}
+
+                  {isConfirming
+                    ? "Please wait..."
+                    : confirmationContent.buttonLabel}
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -578,6 +752,7 @@ function StatCard({
     <div className="rounded-2xl border border-[#E5E5DC] bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-[#87919A]">{title}</p>
+
         <div
           className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconClass}`}
         >
@@ -666,6 +841,7 @@ function OrderDetails({ order }: { order: BuyerOrder }) {
 
           <div className="flex items-center justify-between border-t border-[#E3E6DF] pt-3">
             <span className="font-bold text-[#172B3A]">Total Amount</span>
+
             <span className="text-base font-bold text-[#172B3A]">
               {formatPrice(order.totalAmount, order.currency)}
             </span>

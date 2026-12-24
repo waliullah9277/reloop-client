@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+
 import DashboardShell, {
   adminNavItems,
 } from "@/components/dashboard/dashboard-shell";
-import { getAuthenticatedUser, getUserDashboardPath } from "@/lib/server-auth";
+
+import { getAuthenticatedUser } from "@/lib/server-auth";
 
 export const instant = false;
 
@@ -25,8 +27,9 @@ export default async function AdminLayout({
     redirect("/login");
   }
 
+  // Only ADMIN role can access Admin Dashboard.
   if (user.role !== "ADMIN") {
-    redirect(getUserDashboardPath(user));
+    redirect("/unauthorized");
   }
 
   return (

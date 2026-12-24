@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+
 import DashboardShell, {
   buyerNavItems,
 } from "@/components/dashboard/dashboard-shell";
-import { getAuthenticatedUser, getUserDashboardPath } from "@/lib/server-auth";
+
+import { getAuthenticatedUser } from "@/lib/server-auth";
 
 export const instant = false;
 
@@ -24,8 +26,9 @@ export default async function BuyerLayout({
     redirect("/login");
   }
 
+  // Only USER role can access Buyer Dashboard.
   if (user.role !== "USER") {
-    redirect(getUserDashboardPath(user));
+    redirect("/unauthorized");
   }
 
   return (

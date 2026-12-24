@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
+
 import {
   ArrowRight,
   Menu,
@@ -16,13 +17,14 @@ import {
   LogOut,
   UserRound,
 } from "lucide-react";
+
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
   { name: "Home", href: "/" },
   { name: "Products", href: "/products" },
-  { name: "Categories", href: "/#categories" },
+  { name: "Categories", href: "/categories" },
   { name: "About", href: "/about" },
   { name: "Contact", href: "/contact" },
 ];
@@ -38,6 +40,7 @@ export default function Navbar() {
   const pathname = usePathname();
 
   const { data: session, isPending } = authClient.useSession();
+
   const user = session?.user;
 
   const role = user?.role?.toUpperCase() || "USER";
@@ -72,11 +75,19 @@ export default function Navbar() {
     .slice(0, 2)
     .toUpperCase();
 
+  // ==========================================
+  // CLOSE MENUS
+  // ==========================================
+
   function closeMenus() {
     setMenuOpen(false);
     setSearchOpen(false);
     setProfileOpen(false);
   }
+
+  // ==========================================
+  // SEARCH
+  // ==========================================
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,6 +102,10 @@ export default function Navbar() {
     setMenuOpen(false);
     setSearch("");
   }
+
+  // ==========================================
+  // LOGOUT
+  // ==========================================
 
   async function handleLogout() {
     try {
@@ -111,11 +126,16 @@ export default function Navbar() {
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
+
       toast.error("Something went wrong while logging out.");
     } finally {
       setIsLoggingOut(false);
     }
   }
+
+  // ==========================================
+  // PROFILE DROPDOWN
+  // ==========================================
 
   const profileDropdown = user && (
     <div className="relative">
@@ -129,7 +149,7 @@ export default function Navbar() {
         }}
         aria-label="Open profile menu"
         aria-expanded={profileOpen}
-        className="flex items-center gap-1.5 rounded-full border border-[#172B3A]/10 bg-white p-1 pr-2 sm:gap-2 sm:p-1.5 sm:pr-3 transition hover:border-[#172B3A]/30"
+        className="flex items-center gap-1.5 rounded-full border border-[#172B3A]/10 bg-white p-1 pr-2 transition hover:border-[#172B3A]/30 sm:gap-2 sm:p-1.5 sm:pr-3"
       >
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D7F36B] text-[10px] font-bold text-[#172B3A] sm:h-9 sm:w-9 sm:text-xs">
           {initials || "U"}
@@ -236,6 +256,10 @@ export default function Navbar() {
       </AnimatePresence>
     </div>
   );
+
+  // ==========================================
+  // MAIN NAVBAR
+  // ==========================================
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#172B3A]/10 bg-[#F6F4EE]/95 backdrop-blur-xl">
@@ -362,7 +386,10 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Tablet and Mobile Search */}
+      {/* =====================================
+          TABLET AND MOBILE SEARCH
+      ====================================== */}
+
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -398,7 +425,10 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* Mobile Navigation */}
+      {/* =====================================
+          MOBILE NAVIGATION
+      ====================================== */}
+
       <AnimatePresence>
         {menuOpen && (
           <motion.div

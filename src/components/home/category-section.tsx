@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +23,10 @@ export default function CategorySection() {
   const [error, setError] = useState("");
 
   const carouselRef = useRef<HTMLDivElement>(null);
+
+  // ==========================================
+  // FETCH CATEGORIES
+  // ==========================================
 
   useEffect(() => {
     let isMounted = true;
@@ -49,12 +54,16 @@ export default function CategorySection() {
       }
     };
 
-    fetchCategories();
+    void fetchCategories();
 
     return () => {
       isMounted = false;
     };
   }, []);
+
+  // ==========================================
+  // CAROUSEL SCROLL
+  // ==========================================
 
   const scrollCarousel = (direction: "left" | "right") => {
     if (!carouselRef.current) return;
@@ -76,13 +85,17 @@ export default function CategorySection() {
     });
   };
 
+  // ==========================================
+  // RENDER
+  // ==========================================
+
   return (
     <section
       id="categories"
       className="w-full scroll-mt-[76px] bg-[#F6F4EE] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section Heading */}
+        {/* SECTION HEADING */}
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <motion.div
@@ -114,8 +127,9 @@ export default function CategorySection() {
             </p>
           </div>
 
+          {/* VIEW ALL */}
           <Link
-            href="/products"
+            href="/categories"
             className="group inline-flex w-fit items-center gap-2 text-xs font-bold text-[#172B3A] transition hover:text-[#E47B5D]"
           >
             View All
@@ -126,9 +140,12 @@ export default function CategorySection() {
           </Link>
         </div>
 
-        {/* Category Carousel */}
+        {/* =====================================
+            CATEGORY CAROUSEL
+        ====================================== */}
+
         <div className="relative">
-          {/* Carousel Controls */}
+          {/* CAROUSEL CONTROLS */}
           {!loading && categories.length > 3 && (
             <div className="mb-4 flex justify-end gap-2">
               <button
@@ -151,7 +168,7 @@ export default function CategorySection() {
             </div>
           )}
 
-          {/* Loading State */}
+          {/* LOADING STATE */}
           {loading && (
             <div className="grid grid-cols-3 gap-3 lg:grid-cols-6 lg:gap-4">
               {Array.from({ length: 6 }).map((_, index) => (
@@ -163,6 +180,7 @@ export default function CategorySection() {
 
                   <div className="px-1 pb-1 pt-3">
                     <div className="h-3 w-3/4 rounded bg-[#EAE8E0]" />
+
                     <div className="mt-2 h-2 w-1/2 rounded bg-[#EAE8E0]" />
                   </div>
                 </div>
@@ -170,14 +188,14 @@ export default function CategorySection() {
             </div>
           )}
 
-          {/* Error State */}
+          {/* ERROR STATE */}
           {!loading && error && (
             <div className="rounded-xl border border-[#E47B5D]/20 bg-white px-5 py-8 text-center">
               <p className="text-sm font-medium text-[#E47B5D]">{error}</p>
             </div>
           )}
 
-          {/* Empty State */}
+          {/* EMPTY STATE */}
           {!loading && !error && categories.length === 0 && (
             <div className="rounded-xl border border-[#172B3A]/5 bg-white px-5 py-10 text-center">
               <Shapes size={30} className="mx-auto mb-3 text-[#E47B5D]" />
@@ -192,7 +210,7 @@ export default function CategorySection() {
             </div>
           )}
 
-          {/* Category Cards */}
+          {/* CATEGORY CARDS */}
           {!loading && !error && categories.length > 0 && (
             <div
               ref={carouselRef}
@@ -212,10 +230,12 @@ export default function CategorySection() {
                   className="w-[calc((100%-1.5rem)/3)] shrink-0 snap-start lg:w-[calc((100%-5rem)/6)]"
                 >
                   <Link
-                    href={`/products?category=${encodeURIComponent(category.slug)}`}
+                    href={`/products?category=${encodeURIComponent(
+                      category.slug,
+                    )}`}
                     className="group block h-full overflow-hidden rounded-xl border border-[#172B3A]/5 bg-white p-2.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#D7F36B] hover:shadow-lg sm:p-3"
                   >
-                    {/* Category Image */}
+                    {/* CATEGORY IMAGE */}
                     <div className="relative aspect-square overflow-hidden rounded-lg bg-[#EAE8E0]">
                       {category.imageUrl ? (
                         <img
@@ -237,7 +257,7 @@ export default function CategorySection() {
                       </div>
                     </div>
 
-                    {/* Category Information */}
+                    {/* CATEGORY INFORMATION */}
                     <div className="px-1 pb-1 pt-3">
                       <h3 className="truncate font-heading text-sm font-bold text-[#172B3A] sm:text-[15px]">
                         {category.name}
