@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Image from "next/image";
+
 import {
   Search,
   Plus,
@@ -16,7 +17,19 @@ import {
   FolderOpen,
   RefreshCw,
   Power,
+  AlertTriangle,
 } from "lucide-react";
+
+import { toast } from "sonner";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import {
   getAdminCategories,
@@ -25,6 +38,10 @@ import {
   updateAdminCategoryStatus,
   deleteAdminCategory,
 } from "@/services/admin.service";
+
+/* -------------------------------------------------------
+   TYPES
+------------------------------------------------------- */
 
 type Category = {
   id: string;
@@ -53,8 +70,13 @@ const initialPagination: Pagination = {
   totalPages: 0,
 };
 
+/* -------------------------------------------------------
+   MAIN PAGE
+------------------------------------------------------- */
+
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+
   const [pagination, setPagination] = useState<Pagination>(initialPagination);
 
   const [loading, setLoading] = useState(true);
@@ -65,6 +87,7 @@ export default function AdminCategoriesPage() {
   const [status, setStatus] = useState<CategoryStatus>("ALL");
   const [page, setPage] = useState(1);
 
+  // Add / Edit modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -73,46 +96,30 @@ export default function AdminCategoriesPage() {
   const [image, setImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
 
-  const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<"success" | "error">(
-    "success",
-  );
+  // Delete confirmation dialog
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
 
-  // Safe pagination values
-  const currentPage = Math.max(
-    1,
-    Number.isFinite(Number(pagination.page)) ? Number(pagination.page) : 1,
-  );
+  const [deleting, setDeleting] = useState(false);
 
-  const pageLimit = Math.max(
-    1,
-    Number.isFinite(Number(pagination.limit)) ? Number(pagination.limit) : 10,
-  );
+  /* -----------------------------------------------------
+     PAGINATION VALUES
+  ----------------------------------------------------- */
 
-  const totalItems = Math.max(
-    0,
-    Number.isFinite(Number(pagination.total)) ? Number(pagination.total) : 0,
-  );
+  const currentPage = Math.max(1, Number(pagination.page) || 1);
 
-  const totalPages = Math.max(
-    1,
-    Number.isFinite(Number(pagination.totalPages))
-      ? Number(pagination.totalPages)
-      : 1,
-  );
+  const pageLimit = Math.max(1, Number(pagination.limit) || 10);
+
+  const totalItems = Math.max(0, Number(pagination.total) || 0);
+
+  const totalPages = Math.max(1, Number(pagination.totalPages) || 1);
 
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageLimit + 1;
 
   const endItem = Math.min(currentPage * pageLimit, totalItems);
 
-  const showMessage = (text: string, type: "success" | "error" = "success") => {
-    setMessage(text);
-    setMessageType(type);
-
-    window.setTimeout(() => {
-      setMessage("");
-    }, 3500);
-  };
+  /* -----------------------------------------------------
+     LOAD CATEGORIES
+  ----------------------------------------------------- */
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
@@ -134,12 +141,10 @@ export default function AdminCategoriesPage() {
         totalPages: Number(result.pagination?.totalPages) || 0,
       });
     } catch (error) {
-      console.error("Failed to load categories:", error);
-
-      showMessage(
-        error instanceof Error ? error.message : "Failed to load categories",
-        "error",
-      );
+      toast.error("Failed to load categories", {
+        description:
+          error instanceof Error ? error.message : "Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -147,11 +152,15 @@ export default function AdminCategoriesPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      loadCategories();
+      void loadCategories();
     }, 300);
 
     return () => window.clearTimeout(timer);
   }, [loadCategories]);
+
+  /* -----------------------------------------------------
+     RESET FORM
+  ----------------------------------------------------- */
 
   const resetForm = () => {
     setName("");
@@ -161,10 +170,18 @@ export default function AdminCategoriesPage() {
     setEditingCategory(null);
   };
 
+  /* -----------------------------------------------------
+     ADD CATEGORY
+  ----------------------------------------------------- */
+
   const openAddModal = () => {
     resetForm();
     setModalOpen(true);
   };
+
+  /* -----------------------------------------------------
+     EDIT CATEGORY
+  ----------------------------------------------------- */
 
   const openEditModal = (category: Category) => {
     setEditingCategory(category);
@@ -175,6 +192,10 @@ export default function AdminCategoriesPage() {
     setModalOpen(true);
   };
 
+  /* -----------------------------------------------------
+     CLOSE ADD / EDIT MODAL
+  ----------------------------------------------------- */
+
   const closeModal = () => {
     if (saving) return;
 
@@ -182,18 +203,30 @@ export default function AdminCategoriesPage() {
     resetForm();
   };
 
+  /* -----------------------------------------------------
+     IMAGE CHANGE
+  ----------------------------------------------------- */
+
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      showMessage("Please select a valid image", "error");
+      toast.error("Invalid image", {
+        description: "Please select a valid image file.",
+      });
+
+      event.target.value = "";
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      showMessage("Image size must be less than 10MB", "error");
+      toast.error("Image is too large", {
+        description: "Image size must be less than 10MB.",
+      });
+
+      event.target.value = "";
       return;
     }
 
@@ -201,17 +234,23 @@ export default function AdminCategoriesPage() {
     setImagePreview(URL.createObjectURL(file));
   };
 
+  /* -----------------------------------------------------
+     CREATE / UPDATE CATEGORY
+  ----------------------------------------------------- */
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!name.trim()) {
-      showMessage("Category name is required", "error");
+      toast.error("Category name is required");
       return;
     }
 
     setSaving(true);
 
     try {
+      const wasEditing = Boolean(editingCategory);
+
       if (editingCategory) {
         await updateAdminCategory(editingCategory.id, {
           name: name.trim(),
@@ -219,7 +258,9 @@ export default function AdminCategoriesPage() {
           image,
         });
 
-        showMessage("Category updated successfully");
+        toast.success("Category updated successfully", {
+          description: `${name.trim()} has been updated.`,
+        });
       } else {
         await createAdminCategory({
           name: name.trim(),
@@ -227,28 +268,35 @@ export default function AdminCategoriesPage() {
           image,
         });
 
-        showMessage("Category created successfully");
+        toast.success("Category created successfully", {
+          description: `${name.trim()} has been added.`,
+        });
       }
 
       setModalOpen(false);
       resetForm();
 
-      if (!editingCategory) {
+      if (!wasEditing && page !== 1) {
         setPage(1);
       } else {
         await loadCategories();
       }
     } catch (error) {
-      console.error("Category save failed:", error);
-
-      showMessage(
-        error instanceof Error ? error.message : "Failed to save category",
-        "error",
+      toast.error(
+        editingCategory ? "Category update failed" : "Category creation failed",
+        {
+          description:
+            error instanceof Error ? error.message : "Please try again.",
+        },
       );
     } finally {
       setSaving(false);
     }
   };
+
+  /* -----------------------------------------------------
+     ACTIVATE / DEACTIVATE CATEGORY
+  ----------------------------------------------------- */
 
   const handleStatusChange = async (category: Category) => {
     const nextStatus = !category.isActive;
@@ -258,7 +306,7 @@ export default function AdminCategoriesPage() {
     try {
       await updateAdminCategoryStatus(category.id, nextStatus);
 
-      showMessage(
+      toast.success(
         nextStatus
           ? "Category activated successfully"
           : "Category deactivated successfully",
@@ -266,49 +314,91 @@ export default function AdminCategoriesPage() {
 
       await loadCategories();
     } catch (error) {
-      console.error("Status update failed:", error);
-
-      showMessage(
-        error instanceof Error
-          ? error.message
-          : "Failed to update category status",
-        "error",
-      );
+      toast.error("Category status update failed", {
+        description:
+          error instanceof Error ? error.message : "Please try again.",
+      });
     } finally {
       setActionId(null);
     }
   };
 
-  const handleDelete = async (category: Category) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${category.name}"?`,
-    );
+  /* -----------------------------------------------------
+     OPEN DELETE DIALOG
+  ----------------------------------------------------- */
 
-    if (!confirmed) return;
+  const handleDelete = (category: Category) => {
+    setDeleteTarget(category);
+  };
 
+  /* -----------------------------------------------------
+     CLOSE DELETE DIALOG
+  ----------------------------------------------------- */
+
+  const closeDeleteDialog = () => {
+    if (deleting) return;
+
+    setDeleteTarget(null);
+  };
+
+  /* -----------------------------------------------------
+     CONFIRM DELETE
+  ----------------------------------------------------- */
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+
+    const category = deleteTarget;
+
+    setDeleting(true);
     setActionId(category.id);
 
     try {
       await deleteAdminCategory(category.id);
 
-      showMessage("Category deleted successfully");
+      toast.success("Category deleted successfully", {
+        description: `${category.name} has been removed from the marketplace.`,
+      });
+
+      setDeleteTarget(null);
 
       if (categories.length === 1 && page > 1) {
-        setPage((current) => current - 1);
+        setPage((current) => Math.max(1, current - 1));
       } else {
         await loadCategories();
       }
     } catch (error) {
-      console.error("Category deletion failed:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to delete category.";
 
-      showMessage(
-        error instanceof Error ? error.message : "Failed to delete category",
-        "error",
-      );
+      const hasAttachedListings =
+        errorMessage.toLowerCase().includes("assigned to") ||
+        errorMessage.toLowerCase().includes("listing");
+
+      if (hasAttachedListings) {
+        toast.error("Cannot Delete Category", {
+          description: errorMessage,
+          duration: 6000,
+        });
+      } else {
+        toast.error("Category Deletion Failed", {
+          description: errorMessage,
+          duration: 5000,
+        });
+      }
+
+      // Do not print handled API errors to the browser console.
+      // The backend keeps the category untouched.
+      setDeleteTarget(null);
     } finally {
+      setDeleting(false);
       setActionId(null);
     }
   };
+
+  /* -----------------------------------------------------
+     FILTERS
+  ----------------------------------------------------- */
 
   const handleStatusFilter = (value: CategoryStatus) => {
     setStatus(value);
@@ -320,15 +410,29 @@ export default function AdminCategoriesPage() {
     setPage(1);
   };
 
+  /* -----------------------------------------------------
+     DATE FORMAT
+  ----------------------------------------------------- */
+
   const formatDate = (date: string) => {
     if (!date) return "—";
 
-    return new Date(date).toLocaleDateString("en-GB", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "—";
+    }
+
+    return parsedDate.toLocaleDateString("en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
   };
+
+  /* -----------------------------------------------------
+     RENDER
+  ----------------------------------------------------- */
 
   return (
     <div className="min-h-screen space-y-6 bg-[#F6F4EE] p-4 sm:p-6 lg:p-8">
@@ -349,6 +453,7 @@ export default function AdminCategoriesPage() {
         </div>
 
         <button
+          type="button"
           onClick={openAddModal}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#264456]"
         >
@@ -357,30 +462,11 @@ export default function AdminCategoriesPage() {
         </button>
       </div>
 
-      {/* Feedback */}
-      {message && (
-        <div
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${
-            messageType === "success"
-              ? "border-green-200 bg-green-50 text-green-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          <span>{message}</span>
-
-          <button
-            onClick={() => setMessage("")}
-            aria-label="Close notification"
-          >
-            <X size={17} />
-          </button>
-        </div>
-      )}
-
       {/* Statistics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Total Categories</p>
+
           <h2 className="mt-2 text-3xl font-bold text-[#172B3A]">
             {totalItems}
           </h2>
@@ -388,17 +474,21 @@ export default function AdminCategoriesPage() {
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Active Categories</p>
+
           <h2 className="mt-2 text-3xl font-bold text-green-600">
             {categories.filter((item) => item.isActive).length}
           </h2>
+
           <p className="mt-1 text-xs text-gray-400">Active on this page</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm text-gray-500">Inactive Categories</p>
+
           <h2 className="mt-2 text-3xl font-bold text-[#E47B5D]">
             {categories.filter((item) => !item.isActive).length}
           </h2>
+
           <p className="mt-1 text-xs text-gray-400">Inactive on this page</p>
         </div>
       </div>
@@ -426,6 +516,7 @@ export default function AdminCategoriesPage() {
             {(["ALL", "ACTIVE", "INACTIVE"] as CategoryStatus[]).map((item) => (
               <button
                 key={item}
+                type="button"
                 onClick={() => handleStatusFilter(item)}
                 className={`rounded-lg px-4 py-2.5 text-xs font-semibold transition ${
                   status === item
@@ -442,10 +533,11 @@ export default function AdminCategoriesPage() {
             ))}
 
             <button
-              onClick={loadCategories}
+              type="button"
+              onClick={() => void loadCategories()}
               disabled={loading}
-              className="rounded-lg border border-gray-200 p-2.5 text-gray-500 transition hover:bg-gray-50 disabled:opacity-50"
               title="Refresh categories"
+              className="rounded-lg border border-gray-200 p-2.5 text-gray-500 transition hover:bg-gray-50 disabled:opacity-50"
             >
               <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             </button>
@@ -473,6 +565,7 @@ export default function AdminCategoriesPage() {
                       className="mx-auto animate-spin text-[#172B3A]"
                       size={28}
                     />
+
                     <p className="mt-3 text-sm text-gray-500">
                       Loading categories...
                     </p>
@@ -492,6 +585,7 @@ export default function AdminCategoriesPage() {
                     </p>
 
                     <button
+                      type="button"
                       onClick={openAddModal}
                       className="mt-4 text-sm font-semibold text-[#E47B5D] hover:underline"
                     >
@@ -557,6 +651,7 @@ export default function AdminCategoriesPage() {
                             category.isActive ? "bg-green-500" : "bg-red-500"
                           }`}
                         />
+
                         {category.isActive ? "Active" : "Inactive"}
                       </span>
                     </td>
@@ -564,6 +659,7 @@ export default function AdminCategoriesPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => openEditModal(category)}
                           disabled={actionId === category.id}
                           title="Edit category"
@@ -573,7 +669,8 @@ export default function AdminCategoriesPage() {
                         </button>
 
                         <button
-                          onClick={() => handleStatusChange(category)}
+                          type="button"
+                          onClick={() => void handleStatusChange(category)}
                           disabled={actionId === category.id}
                           title={
                             category.isActive
@@ -590,8 +687,9 @@ export default function AdminCategoriesPage() {
                         </button>
 
                         <button
+                          type="button"
                           onClick={() => handleDelete(category)}
-                          disabled={actionId === category.id}
+                          disabled={actionId === category.id || deleting}
                           title="Delete category"
                           className="rounded-lg border border-gray-200 p-2 text-gray-500 transition hover:border-red-500 hover:bg-red-500 hover:text-white disabled:opacity-50"
                         >
@@ -622,10 +720,11 @@ export default function AdminCategoriesPage() {
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1}
-                className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Previous page"
+                className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -635,12 +734,13 @@ export default function AdminCategoriesPage() {
               </span>
 
               <button
+                type="button"
                 onClick={() =>
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
                 disabled={page >= totalPages}
-                className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Next page"
+                className="rounded-lg border border-gray-200 p-2 text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight size={18} />
               </button>
@@ -649,12 +749,17 @@ export default function AdminCategoriesPage() {
         )}
       </div>
 
-      {/* Add / Edit Modal */}
+      {/* =================================================
+          ADD / EDIT CATEGORY DIALOG
+      ================================================= */}
+
       {modalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#172B3A]/60 p-4 backdrop-blur-sm"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeModal();
+            if (event.target === event.currentTarget) {
+              closeModal();
+            }
           }}
         >
           <div className="my-auto w-full max-w-lg rounded-2xl bg-white shadow-2xl">
@@ -672,10 +777,11 @@ export default function AdminCategoriesPage() {
               </div>
 
               <button
+                type="button"
                 onClick={closeModal}
                 disabled={saving}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                 aria-label="Close modal"
+                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
               >
                 <X size={20} />
               </button>
@@ -813,6 +919,87 @@ export default function AdminCategoriesPage() {
           </div>
         </div>
       )}
+
+      {/* =================================================
+          DELETE CONFIRMATION DIALOG
+      ================================================= */}
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeDeleteDialog();
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-[440px]">
+          {deleteTarget && (
+            <>
+              <DialogHeader>
+                <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+                  <AlertTriangle size={24} />
+                </div>
+
+                <DialogTitle className="text-lg font-bold text-[#172B3A]">
+                  Delete Category?
+                </DialogTitle>
+
+                <DialogDescription className="leading-6">
+                  Are you sure you want to delete{" "}
+                  <span className="font-semibold text-[#172B3A]">
+                    {deleteTarget.name}
+                  </span>
+                  ?
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle
+                    size={17}
+                    className="mt-0.5 shrink-0 text-amber-600"
+                  />
+
+                  <p className="text-xs leading-5 text-amber-800">
+                    Categories assigned to existing products cannot be deleted.
+                    Please check the associated listings before proceeding.
+                  </p>
+                </div>
+              </div>
+
+              <DialogFooter className="mt-2 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={closeDeleteDialog}
+                  className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void confirmDelete()}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {deleting ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      Confirm Delete
+                    </>
+                  )}
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
