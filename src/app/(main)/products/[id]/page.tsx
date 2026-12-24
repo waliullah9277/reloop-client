@@ -23,6 +23,7 @@ import {
   type ListingCondition,
 } from "@/services/listing.service";
 import { authClient } from "@/lib/auth-client";
+import SellerReviews from "@/components/reviews/seller-reviews";
 
 function formatPrice(price: number) {
   return `৳ ${price.toLocaleString("en-BD")}`;
@@ -55,6 +56,7 @@ function ProductDetailsContent() {
       setLoading(true);
 
       const response = await getPublicListingById(listingId);
+
       setListing(response.data);
       setSelectedImage(0);
     } catch (error) {
@@ -359,6 +361,13 @@ function ProductDetailsContent() {
               </p>
             </div>
           </div>
+
+          {/* Seller Reviews */}
+          {listing.seller?.id && (
+            <div className="mt-10 rounded-3xl border border-[#E2E0D8] bg-white p-5 sm:p-8">
+              <SellerReviews sellerId={listing.seller.id} />
+            </div>
+          )}
         </div>
       </section>
     </main>

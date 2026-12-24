@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
@@ -31,11 +31,15 @@ import {
 } from "@/services/order.service";
 
 function formatPrice(price: number) {
-  return `৳ ${price.toLocaleString("en-BD")}`;
+  return `৳ ${Number(price || 0).toLocaleString("en-BD")}`;
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleString("en-BD", {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "N/A";
+
+  return parsed.toLocaleString("en-BD", {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -59,46 +63,53 @@ function statusStyle(status: OrderStatus) {
   }
 }
 
-export default function BuyerOrderDetailsPage() {
+function BuyerOrderDetailsContent() {
   const params = useParams<{ id: string }>();
   const orderId = params.id;
 
   const [order, setOrder] = useState<BuyerOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmingDelivery, setConfirmingDelivery] = useState(false);
+
   const [reviewStatusLoading, setReviewStatusLoading] = useState(false);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [existingReview, setExistingReview] = useState<Review | null>(null);
+
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+
+  const fetchOrder = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const response = await getOrderById(orderId);
+      setOrder(response.data);
+    } catch (error) {
+      console.error("Order details error:", error);
+
+      toast.error(
+        error instanceof Error ? error.message : "Unable to load order.",
+      );
+
+      setOrder(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [orderId]);
 
   const fetchReviewStatus = useCallback(async () => {
     try {
       setReviewStatusLoading(true);
+
       const response = await getOrderReviewStatus(orderId);
+
       setReviewed(response.data.reviewed);
       setExistingReview(response.data.review || null);
     } catch (error) {
       console.error("Review status error:", error);
     } finally {
       setReviewStatusLoading(false);
-    }
-  }, [orderId]);
-
-  const fetchOrder = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await getOrderById(orderId);
-      setOrder(response.data);
-    } catch (error) {
-      console.error("Order details error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Unable to load order.",
-      );
-      setOrder(null);
-    } finally {
-      setLoading(false);
     }
   }, [orderId]);
 
@@ -123,8 +134,11 @@ export default function BuyerOrderDetailsPage() {
 
     try {
       setConfirmingDelivery(true);
+
       const response = await markOrderAsDelivered(orderId);
+
       setOrder(response.data);
+
       toast.success(response.message || "Delivery confirmed successfully.");
     } catch (error) {
       toast.error(
@@ -157,6 +171,7 @@ export default function BuyerOrderDetailsPage() {
       setExistingReview(response.data);
       setReviewed(true);
       setComment("");
+
       toast.success(response.message || "Your review has been submitted.");
     } catch (error) {
       toast.error(
@@ -182,13 +197,16 @@ export default function BuyerOrderDetailsPage() {
     return (
       <div className="rounded-2xl border border-[#E2E0D8] bg-white px-6 py-14 text-center">
         <Package size={40} className="mx-auto text-[#E47B5D]" />
+
         <h1 className="mt-4 font-heading text-xl font-bold text-[#172B3A]">
           Order not found
         </h1>
+
         <p className="mt-2 text-sm text-[#65717A]">
           This order could not be found or you do not have permission to view
           it.
         </p>
+
         <Link
           href="/dashboard/buyer/orders"
           className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#172B3A] px-5 py-3 text-sm font-semibold text-white"
@@ -204,6 +222,7 @@ export default function BuyerOrderDetailsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div>
         <Link
           href="/dashboard/buyer/orders"
@@ -218,9 +237,11 @@ export default function BuyerOrderDetailsPage() {
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E47B5D]">
               Order Information
             </p>
+
             <h1 className="mt-2 font-heading text-2xl font-bold text-[#172B3A] sm:text-3xl">
               Order Details
             </h1>
+
             <p className="mt-2 text-sm text-[#65717A]">{order.orderNumber}</p>
           </div>
 
@@ -232,6 +253,7 @@ export default function BuyerOrderDetailsPage() {
         </div>
       </div>
 
+      {/* Buyer confirms delivery */}
       {order.status === "SHIPPED" && (
         <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -239,6 +261,7 @@ export default function BuyerOrderDetailsPage() {
               <h2 className="font-heading text-base font-bold text-[#172B3A]">
                 Has your product arrived?
               </h2>
+
               <p className="mt-1 text-sm leading-6 text-[#65717A]">
                 Please confirm only after you have received the product.
               </p>
@@ -263,6 +286,7 @@ export default function BuyerOrderDetailsPage() {
 
       <section className="grid gap-6 xl:grid-cols-[1fr_350px]">
         <div className="space-y-6">
+          {/* Product */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Ordered Product
@@ -273,7 +297,7 @@ export default function BuyerOrderDetailsPage() {
                 {order.product?.image ? (
                   <Image
                     src={order.product.image}
-                    alt={order.product.title}
+                    alt={order.product.title || "Product"}
                     fill
                     unoptimized
                     sizes="112px"
@@ -290,12 +314,16 @@ export default function BuyerOrderDetailsPage() {
                 <h3 className="text-base font-bold text-[#172B3A]">
                   {order.product?.title || "ReLoop Product"}
                 </h3>
+
                 <p className="mt-2 text-xs text-[#899198]">
-                  {order.product?.categoryName} · {order.product?.condition}
+                  {order.product?.categoryName || "Marketplace"} ·{" "}
+                  {order.product?.condition || "Used"}
                 </p>
+
                 <p className="mt-2 text-xs text-[#65717A]">
                   Seller: {order.sellerName}
                 </p>
+
                 <p className="mt-3 text-lg font-bold text-[#172B3A]">
                   {formatPrice(order.totalAmount)}
                 </p>
@@ -303,11 +331,13 @@ export default function BuyerOrderDetailsPage() {
             </div>
           </div>
 
+          {/* Delivery information */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F36B]/40 text-[#172B3A]">
                 <Truck size={19} />
               </div>
+
               <h2 className="font-heading text-lg font-bold text-[#172B3A]">
                 Delivery Information
               </h2>
@@ -317,7 +347,7 @@ export default function BuyerOrderDetailsPage() {
               <div>
                 <p className="text-xs text-[#899198]">Recipient</p>
                 <p className="mt-1 text-sm font-semibold text-[#172B3A]">
-                  {delivery.fullName}
+                  {delivery?.fullName || "N/A"}
                 </p>
               </div>
 
@@ -325,7 +355,7 @@ export default function BuyerOrderDetailsPage() {
                 <p className="text-xs text-[#899198]">Phone Number</p>
                 <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-[#172B3A]">
                   <Phone size={15} />
-                  {delivery.phone}
+                  {delivery?.phone || "N/A"}
                 </p>
               </div>
 
@@ -333,14 +363,16 @@ export default function BuyerOrderDetailsPage() {
                 <p className="text-xs text-[#899198]">Delivery Address</p>
                 <p className="mt-1 flex items-start gap-2 text-sm leading-6 text-[#172B3A]">
                   <MapPin size={16} className="mt-1 shrink-0" />
+
                   <span>
-                    {delivery.address}, {delivery.city}
-                    {delivery.postalCode ? ` - ${delivery.postalCode}` : ""}
+                    {delivery?.address || "N/A"}
+                    {delivery?.city ? `, ${delivery.city}` : ""}
+                    {delivery?.postalCode ? ` - ${delivery.postalCode}` : ""}
                   </span>
                 </p>
               </div>
 
-              {delivery.note && (
+              {delivery?.note && (
                 <div>
                   <p className="text-xs text-[#899198]">Delivery Note</p>
                   <p className="mt-1 text-sm text-[#172B3A]">{delivery.note}</p>
@@ -349,16 +381,19 @@ export default function BuyerOrderDetailsPage() {
             </div>
           </div>
 
+          {/* Review section */}
           {order.status === "DELIVERED" && (
             <section className="rounded-2xl border border-[#E2E0D8] bg-white p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F36B]/40 text-[#172B3A]">
                   <Star size={19} />
                 </div>
+
                 <div>
                   <h2 className="font-heading text-lg font-bold text-[#172B3A]">
                     Rate Your Purchase
                   </h2>
+
                   <p className="mt-1 text-xs text-[#899198]">
                     Share your experience with this seller.
                   </p>
@@ -376,6 +411,7 @@ export default function BuyerOrderDetailsPage() {
                     <CheckCircle2 size={17} />
                     You have already reviewed this order.
                   </div>
+
                   {existingReview && (
                     <div className="mt-3">
                       <div className="flex items-center gap-1 text-amber-500">
@@ -391,11 +427,13 @@ export default function BuyerOrderDetailsPage() {
                           />
                         ))}
                       </div>
+
                       <p className="mt-2 text-sm leading-6 text-[#46545D]">
                         {existingReview.comment}
                       </p>
                     </div>
                   )}
+
                   <Link
                     href="/dashboard/buyer/reviews"
                     className="mt-3 inline-flex text-xs font-bold text-[#172B3A] underline underline-offset-4"
@@ -409,9 +447,11 @@ export default function BuyerOrderDetailsPage() {
                     <p className="mb-2 text-xs font-semibold text-[#65717A]">
                       Your Rating
                     </p>
+
                     <div className="flex items-center gap-2">
                       {Array.from({ length: 5 }).map((_, index) => {
                         const value = index + 1;
+
                         return (
                           <button
                             key={value}
@@ -427,6 +467,7 @@ export default function BuyerOrderDetailsPage() {
                           </button>
                         );
                       })}
+
                       <span className="ml-2 text-xs font-bold text-[#172B3A]">
                         {rating}/5
                       </span>
@@ -440,6 +481,7 @@ export default function BuyerOrderDetailsPage() {
                     >
                       Your Review
                     </label>
+
                     <textarea
                       id="review-comment"
                       value={comment}
@@ -451,6 +493,7 @@ export default function BuyerOrderDetailsPage() {
                       placeholder="Tell others about the product and your buying experience..."
                       className="w-full resize-y rounded-xl border border-[#E2E0D8] bg-[#FAFAF8] p-3 text-sm text-[#172B3A] outline-none transition placeholder:text-[#A0A9AE] focus:border-[#172B3A]"
                     />
+
                     <p className="mt-1 text-right text-[10px] text-[#899198]">
                       {comment.length}/1000
                     </p>
@@ -472,7 +515,9 @@ export default function BuyerOrderDetailsPage() {
           )}
         </div>
 
+        {/* Sidebar */}
         <aside className="space-y-6">
+          {/* Payment summary */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Payment Summary
@@ -483,15 +528,18 @@ export default function BuyerOrderDetailsPage() {
                 <span>Product price</span>
                 <span>{formatPrice(order.unitPrice)}</span>
               </div>
+
               <div className="flex justify-between text-sm text-[#65717A]">
                 <span>Quantity</span>
                 <span>{order.quantity}</span>
               </div>
+
               <div className="border-t border-[#EAE8E0] pt-4">
                 <div className="flex justify-between">
                   <span className="text-sm font-bold text-[#172B3A]">
                     Total
                   </span>
+
                   <span className="text-lg font-bold text-[#172B3A]">
                     {formatPrice(order.totalAmount)}
                   </span>
@@ -504,6 +552,7 @@ export default function BuyerOrderDetailsPage() {
                 <CreditCard size={17} />
                 Cash on Delivery
               </div>
+
               <p className="mt-2 text-xs text-[#65717A]">
                 Payment status:{" "}
                 <span className="font-bold">{order.paymentStatus}</span>
@@ -511,6 +560,7 @@ export default function BuyerOrderDetailsPage() {
             </div>
           </div>
 
+          {/* Timeline */}
           <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
             <h2 className="font-heading text-lg font-bold text-[#172B3A]">
               Order Timeline
@@ -521,11 +571,13 @@ export default function BuyerOrderDetailsPage() {
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D7F36B]/40 text-[#172B3A]">
                   <CheckCircle2 size={17} />
                 </span>
+
                 <span className="mt-1 h-10 w-px bg-[#E2E0D8]" />
               </div>
 
               <div className="pb-7">
                 <p className="text-sm font-bold text-[#172B3A]">Order placed</p>
+
                 <p className="mt-1 text-xs text-[#899198]">
                   <CalendarDays className="mr-1 inline" size={12} />
                   {formatDate(order.createdAt)}
@@ -537,10 +589,12 @@ export default function BuyerOrderDetailsPage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F6F4EE] text-[#899198]">
                 <Clock3 size={16} />
               </div>
+
               <div>
                 <p className="text-sm font-bold text-[#172B3A]">
                   Current status
                 </p>
+
                 <p className="mt-1 text-xs text-[#899198]">
                   {order.status.replaceAll("_", " ")}
                 </p>
@@ -550,6 +604,7 @@ export default function BuyerOrderDetailsPage() {
 
           <div className="flex items-start gap-3 rounded-2xl bg-[#D7F36B]/20 p-4">
             <ShieldCheck size={19} className="mt-0.5 shrink-0 text-[#172B3A]" />
+
             <p className="text-xs leading-5 text-[#65717A]">
               Your order information is securely stored with ReLoop.
             </p>
@@ -557,5 +612,24 @@ export default function BuyerOrderDetailsPage() {
         </aside>
       </section>
     </div>
+  );
+}
+
+function OrderDetailsFallback() {
+  return (
+    <div className="flex min-h-64 items-center justify-center">
+      <div className="flex items-center gap-3 text-sm text-[#65717A]">
+        <LoaderCircle size={20} className="animate-spin" />
+        Loading order details...
+      </div>
+    </div>
+  );
+}
+
+export default function BuyerOrderDetailsPage() {
+  return (
+    <Suspense fallback={<OrderDetailsFallback />}>
+      <BuyerOrderDetailsContent />
+    </Suspense>
   );
 }
