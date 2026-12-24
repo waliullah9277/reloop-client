@@ -51,9 +51,87 @@ export interface BuyerOrder {
   updatedAt: string;
 }
 
+/* -------------------------------------------------------
+   BUYER DASHBOARD TYPES
+------------------------------------------------------- */
+
+export interface BuyerDashboardStats {
+  totalOrders: number;
+  totalSpent: number;
+  activeOrders: number;
+  completedOrders: number;
+  wishlistCount: number;
+  totalReviews: number;
+}
+
+export interface BuyerDashboardRecentOrder {
+  id: string;
+  orderNumber: string;
+
+  product: {
+    title: string;
+    image: string;
+    categoryName: string;
+  };
+
+  totalAmount: number;
+  currency: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  createdAt: string | null;
+}
+
+export interface BuyerDashboardRecentReview {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  sellerId: string;
+  rating: number;
+  comment: string;
+  createdAt: string | null;
+}
+
+export interface BuyerDashboardOverview {
+  success: boolean;
+  message: string;
+
+  data: {
+    buyer: {
+      name: string;
+    };
+
+    stats: BuyerDashboardStats;
+
+    recentOrders: BuyerDashboardRecentOrder[];
+
+    recentReviews: BuyerDashboardRecentReview[];
+  };
+}
+
+/* -------------------------------------------------------
+   CHECKOUT PREPARATION TYPES
+------------------------------------------------------- */
+
+export interface PrepareCheckoutResponse {
+  success: boolean;
+  message: string;
+
+  data: {
+    status: "READY" | "PAID" | "PROCESSING";
+    paymentId?: string;
+    orderId?: string;
+    orderNumber?: string;
+  };
+}
+
+/* -------------------------------------------------------
+   CHECKOUT TYPES
+------------------------------------------------------- */
+
 export interface CheckoutSessionResponse {
   success: boolean;
   message: string;
+
   data: {
     paymentId: string;
     buyerEmail: string;
@@ -67,6 +145,7 @@ export interface CheckoutSessionResponse {
 export interface PaymentSessionStatusResponse {
   success: boolean;
   message: string;
+
   data: {
     orderId: string;
     orderNumber: string;
@@ -81,11 +160,29 @@ export interface PaymentSessionStatusResponse {
   };
 }
 
+export interface CancelCheckoutSessionResponse {
+  success: boolean;
+  message: string;
+
+  data: {
+    paymentId: string;
+    paymentStatus: PaymentStatus;
+    orderId: string;
+    orderNumber: string;
+  };
+}
+
+/* -------------------------------------------------------
+   ORDER RESPONSE TYPES
+------------------------------------------------------- */
+
 export interface MyOrdersResponse {
   success: boolean;
   message: string;
+
   data: {
     orders: BuyerOrder[];
+
     pagination: {
       page: number;
       limit: number;
@@ -104,8 +201,10 @@ export interface OrderDetailsResponse {
 export interface SellerOrdersResponse {
   success: boolean;
   message: string;
+
   data: {
     orders: BuyerOrder[];
+
     pagination: {
       page: number;
       limit: number;
@@ -120,6 +219,10 @@ export interface UpdateOrderStatusResponse {
   message: string;
   data: BuyerOrder;
 }
+
+/* -------------------------------------------------------
+   REVIEW TYPES
+------------------------------------------------------- */
 
 export interface Review {
   id: string;
@@ -137,6 +240,7 @@ export interface Review {
 export interface ReviewStatusResponse {
   success: boolean;
   message: string;
+
   data: {
     delivered: boolean;
     reviewed: boolean;
@@ -147,8 +251,10 @@ export interface ReviewStatusResponse {
 export interface MyReviewsResponse {
   success: boolean;
   message: string;
+
   data: {
     reviews: Review[];
+
     pagination: {
       page: number;
       limit: number;
@@ -164,18 +270,20 @@ export interface CreateReviewResponse {
   data: Review;
 }
 
-/* STRIPE CHECKOUT */
+/* -------------------------------------------------------
+   BUYER DASHBOARD API
+------------------------------------------------------- */
 
-export interface PrepareCheckoutResponse {
-  success: boolean;
-  message: string;
-  data: {
-    status: "READY" | "PAID" | "PROCESSING";
-    paymentId?: string;
-    orderId?: string;
-    orderNumber?: string;
-  };
+export async function getBuyerDashboardOverview(): Promise<BuyerDashboardOverview> {
+  return apiRequest<BuyerDashboardOverview>(API_ENDPOINTS.BUYER.DASHBOARD, {
+    method: "GET",
+    requiresAuth: true,
+  });
 }
+
+/* -------------------------------------------------------
+   PREPARE CHECKOUT
+------------------------------------------------------- */
 
 export async function prepareCheckoutForListing(
   listingId: string,
@@ -188,6 +296,10 @@ export async function prepareCheckoutForListing(
     },
   );
 }
+
+/* -------------------------------------------------------
+   STRIPE CHECKOUT API
+------------------------------------------------------- */
 
 export async function createStripeCheckoutSession(payload: {
   listingId: string;
@@ -215,17 +327,6 @@ export async function getStripeSessionStatus(
   );
 }
 
-export interface CancelCheckoutSessionResponse {
-  success: boolean;
-  message: string;
-  data: {
-    paymentId: string;
-    paymentStatus: PaymentStatus;
-    orderId: string;
-    orderNumber: string;
-  };
-}
-
 export async function cancelStripeCheckoutSession(payload: {
   paymentId?: string;
   orderId?: string;
@@ -240,7 +341,9 @@ export async function cancelStripeCheckoutSession(payload: {
   );
 }
 
-/* BUYER ORDER MANAGEMENT */
+/* -------------------------------------------------------
+   BUYER ORDER MANAGEMENT
+------------------------------------------------------- */
 
 export async function getMyOrders(
   page = 1,
@@ -279,7 +382,9 @@ export async function markOrderAsDelivered(
   );
 }
 
-/* SELLER ORDER MANAGEMENT */
+/* -------------------------------------------------------
+   SELLER ORDER MANAGEMENT
+------------------------------------------------------- */
 
 export async function getSellerOrders(
   page = 1,
@@ -330,7 +435,9 @@ export async function updateSellerOrderStatus(
   );
 }
 
-/* BUYER REVIEW MANAGEMENT */
+/* -------------------------------------------------------
+   BUYER REVIEW MANAGEMENT
+------------------------------------------------------- */
 
 export async function getOrderReviewStatus(
   orderId: string,
