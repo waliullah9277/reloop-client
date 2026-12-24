@@ -3,14 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock3, XCircle, Recycle, ShieldCheck, ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  Clock3,
+  CheckCircle2,
+  XCircle,
+  Recycle,
+  ShieldCheck,
+} from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
 import SellerProfileForm from "@/components/seller/seller-profile-form";
 
 export default function SellerStatusPage() {
   const router = useRouter();
-
   const [status, setStatus] = useState("LOADING");
 
   useEffect(() => {
@@ -36,6 +42,8 @@ export default function SellerStatusPage() {
           return;
         }
 
+        // Rejected users return to Buyer Dashboard.
+        // They can submit a new application from Become a Seller.
         if (role === "USER") {
           router.replace("/dashboard/buyer");
           return;
@@ -86,14 +94,15 @@ export default function SellerStatusPage() {
           </Link>
         </div>
 
+        {/* Loading */}
         {status === "LOADING" ? (
-          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-14 text-center shadow-sm">
+          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-14 text-center">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F6F4EE] text-[#172B3A]">
               <Clock3 size={30} />
             </div>
 
             <h1 className="font-heading text-2xl font-bold text-[#172B3A]">
-              Checking your application
+              Checking Your Seller Account
             </h1>
 
             <p className="mt-3 text-sm leading-7 text-gray-500">
@@ -101,18 +110,19 @@ export default function SellerStatusPage() {
             </p>
           </section>
         ) : status === "ERROR" ? (
-          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-14 text-center shadow-sm">
+          /* Error */
+          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-14 text-center">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
               <XCircle size={30} />
             </div>
 
             <h1 className="font-heading text-2xl font-bold text-[#172B3A]">
-              Unable to check status
+              Unable to Check Status
             </h1>
 
             <p className="mt-3 text-sm leading-7 text-gray-500">
-              Something went wrong while checking your application. Please
-              refresh the page and try again.
+              Something went wrong while checking your seller account. Please
+              try again.
             </p>
 
             <button
@@ -124,7 +134,8 @@ export default function SellerStatusPage() {
             </button>
           </section>
         ) : isRejected ? (
-          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-12 text-center shadow-sm sm:px-10">
+          /* Rejected */
+          <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-12 text-center sm:px-10">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
               <XCircle size={30} />
             </div>
@@ -134,27 +145,28 @@ export default function SellerStatusPage() {
             </h1>
 
             <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-gray-500">
-              Unfortunately, your seller application has not been approved.
-              Please contact ReLoop support for more information.
+              Your seller application was not approved. You can return to your
+              Buyer Dashboard and submit another application after reviewing
+              your business information.
             </p>
 
             <Link
-              href="/"
+              href="/dashboard/buyer/become-seller"
               className="mt-7 inline-flex items-center gap-2 rounded-xl bg-[#172B3A] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#263F50]"
             >
-              <ArrowLeft size={16} />
-              Back to Home
+              Apply Again
             </Link>
           </section>
         ) : (
+          /* Pending Seller Verification */
           <div className="space-y-6">
-            {/* Pending Header */}
             <section className="rounded-3xl border border-[#E2E0D8] bg-white px-6 py-8 text-center shadow-sm sm:px-10">
               <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#D7F36B]/30 text-[#172B3A]">
                 <Clock3 size={30} />
               </div>
 
-              <span className="inline-flex rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+              <span className="inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700">
+                <Clock3 size={13} />
                 Application Pending
               </span>
 
@@ -163,9 +175,9 @@ export default function SellerStatusPage() {
               </h1>
 
               <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-gray-500">
-                Submit your profile information and National ID document. The
-                ReLoop admin team will review your information before approving
-                your seller account.
+                Your business application has been submitted. Complete your
+                profile and submit your National ID document so the ReLoop admin
+                team can review your application.
               </p>
 
               <div className="mx-auto mt-5 flex max-w-lg items-start gap-3 rounded-xl bg-[#F6F4EE] p-4 text-left">
@@ -175,16 +187,16 @@ export default function SellerStatusPage() {
                 />
 
                 <p className="text-xs leading-5 text-[#65717A]">
-                  Your NID will be stored privately. Only authorized ReLoop
-                  administrators can access it for verification.
+                  Your NID is stored privately. Only authorized ReLoop
+                  administrators can access it for seller verification.
                 </p>
               </div>
             </section>
 
-            {/* Profile and NID Form */}
+            {/* Profile and NID Submission */}
             <SellerProfileForm />
 
-            <div className="text-center">
+            <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
               <Link
                 href="/"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-[#65717A] transition hover:text-[#172B3A]"
@@ -192,6 +204,15 @@ export default function SellerStatusPage() {
                 <ArrowLeft size={15} />
                 Back to Home
               </Link>
+
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#172B3A] underline underline-offset-4 hover:text-[#E47B5D]"
+              >
+                <CheckCircle2 size={14} />
+                Check Approval Status
+              </button>
             </div>
           </div>
         )}

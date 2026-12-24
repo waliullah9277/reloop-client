@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -42,10 +43,31 @@ type DashboardShellProps = {
 };
 
 export const buyerNavItems: DashboardNavItem[] = [
-  { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
-  { label: "My Orders", href: "/dashboard/buyer/orders", icon: ShoppingBag },
-  { label: "Wishlist", href: "/dashboard/buyer/wishlist", icon: Heart },
-  { label: "My Reviews", href: "/dashboard/buyer/reviews", icon: Star },
+  {
+    label: "Overview",
+    href: "/dashboard/buyer",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "My Orders",
+    href: "/dashboard/buyer/orders",
+    icon: ShoppingBag,
+  },
+  {
+    label: "Wishlist",
+    href: "/dashboard/buyer/wishlist",
+    icon: Heart,
+  },
+  {
+    label: "My Reviews",
+    href: "/dashboard/buyer/reviews",
+    icon: Star,
+  },
+  {
+    label: "Become a Seller",
+    href: "/dashboard/buyer/become-seller",
+    icon: Store,
+  },
   {
     label: "Profile & Settings",
     href: "/dashboard/buyer/profile",
@@ -59,7 +81,11 @@ export const sellerNavItems: DashboardNavItem[] = [
     href: "/dashboard/seller",
     icon: LayoutDashboard,
   },
-  { label: "My Listings", href: "/dashboard/seller/listings", icon: Package },
+  {
+    label: "My Listings",
+    href: "/dashboard/seller/listings",
+    icon: Package,
+  },
   {
     label: "Add New Product",
     href: "/dashboard/seller/add-product",
@@ -75,8 +101,16 @@ export const sellerNavItems: DashboardNavItem[] = [
     href: "/dashboard/seller/purchases",
     icon: ShoppingCart,
   },
-  { label: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
-  { label: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
+  {
+    label: "Earnings",
+    href: "/dashboard/seller/earnings",
+    icon: Wallet,
+  },
+  {
+    label: "Reviews",
+    href: "/dashboard/seller/reviews",
+    icon: Star,
+  },
   {
     label: "Profile Management",
     href: "/dashboard/seller/settings",
@@ -90,7 +124,11 @@ export const adminNavItems: DashboardNavItem[] = [
     href: "/dashboard/admin",
     icon: LayoutDashboard,
   },
-  { label: "User Management", href: "/dashboard/admin/users", icon: Users },
+  {
+    label: "User Management",
+    href: "/dashboard/admin/users",
+    icon: Users,
+  },
   {
     label: "Seller Applications",
     href: "/dashboard/admin/seller-applications",
@@ -139,6 +177,7 @@ export default function DashboardShell({
 
         <div>
           <p className="font-heading text-xl font-bold text-white">ReLoop</p>
+
           <p className="text-[10px] tracking-wider text-white/50">
             BUY SMART. SELL AGAIN.
           </p>
@@ -153,7 +192,6 @@ export default function DashboardShell({
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-
             const isActive = pathname === item.href;
 
             return (
@@ -169,6 +207,7 @@ export default function DashboardShell({
               >
                 <Icon size={18} />
                 <span>{item.label}</span>
+
                 {isActive && <ArrowUpRight size={15} className="ml-auto" />}
               </Link>
             );
@@ -200,7 +239,7 @@ export default function DashboardShell({
 
   return (
     <div className="flex min-h-[calc(100dvh-76px)] w-full min-w-0 items-stretch bg-[#F6F4EE]">
-      {/* Desktop Sticky Sidebar */}
+      {/* Desktop Sidebar */}
       <aside className="sticky top-[76px] hidden h-[calc(100dvh-76px)] w-[260px] shrink-0 self-start overflow-y-auto bg-[#172B3A] lg:block">
         {sidebar}
       </aside>
