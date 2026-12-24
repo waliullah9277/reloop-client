@@ -11,12 +11,15 @@ export interface DeliveryInfo {
 }
 
 export type OrderStatus =
+  | "PENDING_PAYMENT"
   | "PLACED"
   | "PENDING"
   | "CONFIRMED"
   | "SHIPPED"
   | "DELIVERED"
   | "CANCELLED";
+
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED";
 
 export interface OrderProduct {
   title: string;
@@ -41,17 +44,41 @@ export interface BuyerOrder {
   totalAmount: number;
   currency: string;
   deliveryInfo: DeliveryInfo;
-  paymentMethod: "COD";
-  paymentStatus: "PENDING" | "PAID";
+  paymentMethod: "STRIPE";
+  paymentStatus: PaymentStatus;
   status: OrderStatus;
   createdAt: string;
   updatedAt: string;
 }
 
-export interface CreateOrderResponse {
+export interface CheckoutSessionResponse {
   success: boolean;
   message: string;
-  data: BuyerOrder;
+  data: {
+    paymentId: string;
+    buyerEmail: string;
+    checkoutUrl: string;
+    sessionId: string;
+    amount: number;
+    currency: string;
+  };
+}
+
+export interface PaymentSessionStatusResponse {
+  success: boolean;
+  message: string;
+  data: {
+    orderId: string;
+    orderNumber: string;
+    buyerEmail: string;
+    productTitle: string;
+    amount: number;
+    currency: string;
+    paymentStatus: PaymentStatus;
+    orderStatus: OrderStatus;
+    stripeSessionStatus: string;
+    stripePaymentStatus: string;
+  };
 }
 
 export interface MyOrdersResponse {
@@ -137,16 +164,83 @@ export interface CreateReviewResponse {
   data: Review;
 }
 
-export async function createOrder(payload: {
+/* STRIPE CHECKOUT */
+
+export interface PrepareCheckoutResponse {
+  success: boolean;
+  message: string;
+  data: {
+    status: "READY" | "PAID" | "PROCESSING";
+    paymentId?: string;
+    orderId?: string;
+    orderNumber?: string;
+  };
+}
+
+export async function prepareCheckoutForListing(
+  listingId: string,
+): Promise<PrepareCheckoutResponse> {
+  return apiRequest<PrepareCheckoutResponse>(
+    API_ENDPOINTS.PAYMENTS.PREPARE_CHECKOUT(listingId),
+    {
+      method: "POST",
+      requiresAuth: true,
+    },
+  );
+}
+
+export async function createStripeCheckoutSession(payload: {
   listingId: string;
   deliveryInfo: DeliveryInfo;
-}): Promise<CreateOrderResponse> {
-  return apiRequest<CreateOrderResponse>(API_ENDPOINTS.BUYER.ORDERS, {
-    method: "POST",
-    body: JSON.stringify(payload),
-    requiresAuth: true,
-  });
+}): Promise<CheckoutSessionResponse> {
+  return apiRequest<CheckoutSessionResponse>(
+    API_ENDPOINTS.PAYMENTS.CHECKOUT_SESSION,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      requiresAuth: true,
+    },
+  );
 }
+
+export async function getStripeSessionStatus(
+  sessionId: string,
+): Promise<PaymentSessionStatusResponse> {
+  return apiRequest<PaymentSessionStatusResponse>(
+    API_ENDPOINTS.PAYMENTS.SESSION_STATUS(sessionId),
+    {
+      method: "GET",
+      requiresAuth: true,
+    },
+  );
+}
+
+export interface CancelCheckoutSessionResponse {
+  success: boolean;
+  message: string;
+  data: {
+    paymentId: string;
+    paymentStatus: PaymentStatus;
+    orderId: string;
+    orderNumber: string;
+  };
+}
+
+export async function cancelStripeCheckoutSession(payload: {
+  paymentId?: string;
+  orderId?: string;
+}): Promise<CancelCheckoutSessionResponse> {
+  return apiRequest<CancelCheckoutSessionResponse>(
+    API_ENDPOINTS.PAYMENTS.CANCEL_SESSION,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+      requiresAuth: true,
+    },
+  );
+}
+
+/* BUYER ORDER MANAGEMENT */
 
 export async function getMyOrders(
   page = 1,

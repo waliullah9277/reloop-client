@@ -6,14 +6,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  CheckCircle2,
   CreditCard,
   LoaderCircle,
   MapPin,
   Package,
   ShieldCheck,
   ShoppingBag,
-  Truck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,7 +20,11 @@ import {
   getPublicListingById,
   type PublicListing,
 } from "@/services/listing.service";
-import { createOrder, type DeliveryInfo } from "@/services/order.service";
+import {
+  createStripeCheckoutSession,
+  prepareCheckoutForListing,
+  type DeliveryInfo,
+} from "@/services/order.service";
 
 const INITIAL_FORM: DeliveryInfo = {
   fullName: "",
@@ -48,6 +50,7 @@ function CheckoutContent() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [authChecking, setAuthChecking] = useState(true);
+  const [checkoutMessage, setCheckoutMessage] = useState("");
 
   const fetchListing = useCallback(async () => {
     try {
@@ -71,6 +74,61 @@ function CheckoutContent() {
 
   useEffect(() => {
     let active = true;
+    let currentRole = "";
+
+    async function prepareAndLoadProduct() {
+      try {
+        setLoading(true);
+        setCheckoutMessage("");
+
+        const prepareResponse = await prepareCheckoutForListing(listingId);
+
+        if (!active) return;
+
+        if (prepareResponse.data.status === "PAID") {
+          toast.success("Your previous payment was successful.");
+
+          router.replace(
+            currentRole === "SELLER"
+              ? "/dashboard/seller"
+              : "/dashboard/buyer/orders",
+          );
+
+          return;
+        }
+
+        if (prepareResponse.data.status === "PROCESSING") {
+          setCheckoutMessage(
+            "Your previous payment is still being confirmed by Stripe. Please do not start another payment. Check your order history again shortly.",
+          );
+
+          setListing(null);
+          setLoading(false);
+          setAuthChecking(false);
+
+          return;
+        }
+
+        await fetchListing();
+
+        if (active) {
+          setAuthChecking(false);
+        }
+      } catch (error) {
+        console.error("Checkout preparation error:", error);
+
+        if (active) {
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "Unable to verify checkout availability.",
+          );
+
+          setLoading(false);
+          setAuthChecking(false);
+        }
+      }
+    }
 
     async function checkBuyerSession() {
       try {
@@ -84,18 +142,20 @@ function CheckoutContent() {
               `/checkout/${listingId}`,
             )}`,
           );
+
           return;
         }
 
-        const role = data.user.role?.toUpperCase();
+        currentRole = data.user.role?.toUpperCase() || "";
 
-        if (role !== "USER") {
-          toast.error("Only buyer accounts can place orders.");
+        // The assignment allows both buyers and approved sellers to buy.
+        if (currentRole !== "USER" && currentRole !== "SELLER") {
+          toast.error("Only buyer and seller accounts can place orders.");
           router.replace("/products");
           return;
         }
 
-        setAuthChecking(false);
+        await prepareAndLoadProduct();
       } catch (error) {
         console.error("Buyer authentication error:", error);
 
@@ -109,16 +169,23 @@ function CheckoutContent() {
       }
     }
 
-    checkBuyerSession();
+    // When the browser restores this page from its back-forward cache after
+    // returning from Stripe, close the previous unpaid session as well.
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted && currentRole) {
+        void prepareAndLoadProduct();
+      }
+    }
+
+    window.addEventListener("pageshow", handlePageShow);
+
+    void checkBuyerSession();
 
     return () => {
       active = false;
+      window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [listingId, router]);
-
-  useEffect(() => {
-    fetchListing();
-  }, [fetchListing]);
+  }, [fetchListing, listingId, router]);
 
   function updateField<K extends keyof DeliveryInfo>(
     field: K,
@@ -153,7 +220,7 @@ function CheckoutContent() {
     try {
       setSubmitting(true);
 
-      const response = await createOrder({
+      const response = await createStripeCheckoutSession({
         listingId: listing.id,
         deliveryInfo: {
           fullName: form.fullName.trim(),
@@ -165,24 +232,23 @@ function CheckoutContent() {
         },
       });
 
-      toast.success("Your order has been placed successfully!");
+      const checkoutUrl = response?.data?.checkoutUrl;
 
-      router.replace(
-        `/dashboard/buyer/orders?placed=${encodeURIComponent(
-          response.data.orderNumber,
-        )}`,
-      );
+      if (!checkoutUrl) {
+        throw new Error("Stripe checkout URL was not returned by the server.");
+      }
 
-      router.refresh();
+      // Redirect buyer to Stripe-hosted Checkout.
+      window.location.assign(checkoutUrl);
     } catch (error) {
-      console.error("Create order error:", error);
+      console.error("Stripe checkout error:", error);
 
       toast.error(
         error instanceof Error
           ? error.message
-          : "Unable to place your order. Please try again.",
+          : "Unable to start Stripe checkout. Please try again.",
       );
-    } finally {
+
       setSubmitting(false);
     }
   }
@@ -209,7 +275,8 @@ function CheckoutContent() {
           </h1>
 
           <p className="mt-2 text-sm text-[#65717A]">
-            This product is no longer available for checkout.
+            {checkoutMessage ||
+              "This product is no longer available for checkout. It may have been purchased or is temporarily reserved by another buyer."}
           </p>
 
           <Link
@@ -247,7 +314,7 @@ function CheckoutContent() {
           </h1>
 
           <p className="mt-2 text-sm text-[#65717A]">
-            Add your delivery details and confirm your purchase.
+            Add your delivery details and continue to secure Stripe checkout.
           </p>
         </div>
       </section>
@@ -397,7 +464,7 @@ function CheckoutContent() {
               </div>
             </div>
 
-            {/* Payment Method */}
+            {/* Stripe Payment Method */}
             <div className="mt-9 border-t border-[#EAE8E0] pt-7">
               <div className="mb-5 flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7F36B]/40 text-[#172B3A]">
@@ -410,27 +477,29 @@ function CheckoutContent() {
                   </h2>
 
                   <p className="mt-1 text-xs text-[#899198]">
-                    Available payment option
+                    Secure online payment
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border-2 border-[#D7F36B] bg-[#D7F36B]/10 p-4">
-                <div className="mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#172B3A]">
-                  <div className="h-2.5 w-2.5 rounded-full bg-[#172B3A]" />
+              <div className="flex items-start gap-3 rounded-2xl border-2 border-[#635BFF] bg-[#635BFF]/5 p-4">
+                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#635BFF]/10 text-[#635BFF]">
+                  <CreditCard size={21} />
                 </div>
 
                 <div className="flex-1">
                   <p className="text-sm font-bold text-[#172B3A]">
-                    Cash on Delivery (COD)
+                    Pay securely with Stripe
                   </p>
 
                   <p className="mt-1 text-xs leading-5 text-[#65717A]">
-                    Pay in cash when your product is delivered.
+                    Continue to Stripe&apos;s secure hosted checkout page to
+                    complete your payment. Your card details are handled by
+                    Stripe.
                   </p>
                 </div>
 
-                <Truck size={20} className="text-[#172B3A]" />
+                <ShieldCheck size={20} className="shrink-0 text-[#635BFF]" />
               </div>
             </div>
 
@@ -442,19 +511,19 @@ function CheckoutContent() {
               {submitting ? (
                 <>
                   <LoaderCircle size={18} className="animate-spin" />
-                  Placing Order...
+                  Redirecting to Stripe...
                 </>
               ) : (
                 <>
-                  Confirm Order
-                  <CheckCircle2 size={18} />
+                  Continue to Payment
+                  <CreditCard size={18} />
                 </>
               )}
             </button>
 
             <p className="mt-4 flex items-center justify-center gap-2 text-center text-[11px] text-[#899198]">
               <ShieldCheck size={14} />
-              Your order is protected by ReLoop.
+              Secure payment processing powered by Stripe.
             </p>
           </form>
 
@@ -537,8 +606,9 @@ function CheckoutContent() {
               </div>
 
               <p className="mt-2 text-xs leading-5 text-[#65717A]">
-                This is a pre-loved marketplace item. Once reserved by an order,
-                it will no longer be available to other buyers.
+                This pre-loved item is temporarily held while a buyer completes
+                Stripe Checkout. An order is created only after payment
+                succeeds.
               </p>
             </div>
           </aside>

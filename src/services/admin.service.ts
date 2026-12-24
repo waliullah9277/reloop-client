@@ -388,6 +388,7 @@ export async function getActiveCategories(): Promise<PublicCategory[]> {
     API_ENDPOINTS.CATEGORIES.ACTIVE,
     {
       method: "GET",
+      requiresAuth: false,
     },
   );
 
@@ -488,9 +489,6 @@ export async function deleteAdminCategory(categoryId: string): Promise<void> {
     },
   );
 }
-
-
-
 
 // ==========================================
 // Seller Listing Management
