@@ -25,7 +25,13 @@ function formatPrice(price: number) {
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-BD", {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "N/A";
+  }
+
+  return parsed.toLocaleDateString("en-BD", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -62,9 +68,11 @@ export default function BuyerOrdersPage() {
       setError("");
 
       const response = await getMyOrders(1, 50);
+
       setOrders(response.data.orders);
     } catch (error) {
       console.error("Fetch buyer orders error:", error);
+
       setError(
         error instanceof Error ? error.message : "Unable to load your orders.",
       );
@@ -74,19 +82,30 @@ export default function BuyerOrdersPage() {
   }, []);
 
   useEffect(() => {
-    fetchOrders();
+    void fetchOrders();
   }, [fetchOrders]);
+
+  const activeOrders = orders.filter(
+    (order) => !["DELIVERED", "CANCELLED"].includes(order.status),
+  ).length;
+
+  const deliveredOrders = orders.filter(
+    (order) => order.status === "DELIVERED",
+  ).length;
 
   return (
     <div className="space-y-7">
+      {/* Header */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#E47B5D]">
             Purchase History
           </p>
+
           <h1 className="mt-2 font-heading text-2xl font-bold text-[#172B3A] sm:text-3xl">
             My Orders
           </h1>
+
           <p className="mt-2 text-sm text-[#65717A]">
             View and track all your ReLoop purchases.
           </p>
@@ -94,7 +113,7 @@ export default function BuyerOrdersPage() {
 
         <button
           type="button"
-          onClick={fetchOrders}
+          onClick={() => void fetchOrders()}
           disabled={loading}
           className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#E2E0D8] bg-white px-4 text-xs font-semibold text-[#172B3A] transition hover:bg-[#F6F4EE] disabled:opacity-50"
         >
@@ -103,38 +122,40 @@ export default function BuyerOrdersPage() {
         </button>
       </section>
 
+      {/* Statistics */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-[#E2E0D8] bg-white p-4">
           <ShoppingBag size={19} className="text-[#E47B5D]" />
+
           <p className="mt-3 text-2xl font-bold text-[#172B3A]">
             {loading ? "—" : orders.length}
           </p>
+
           <p className="mt-1 text-xs text-[#899198]">Total Orders</p>
         </div>
 
         <div className="rounded-2xl border border-[#E2E0D8] bg-white p-4">
           <Package size={19} className="text-[#E47B5D]" />
+
           <p className="mt-3 text-2xl font-bold text-[#172B3A]">
-            {loading
-              ? "—"
-              : orders.filter(
-                  (order) => !["DELIVERED", "CANCELLED"].includes(order.status),
-                ).length}
+            {loading ? "—" : activeOrders}
           </p>
+
           <p className="mt-1 text-xs text-[#899198]">Active Orders</p>
         </div>
 
         <div className="col-span-2 rounded-2xl border border-[#E2E0D8] bg-white p-4 sm:col-span-1">
           <PackageCheck size={19} className="text-emerald-600" />
+
           <p className="mt-3 text-2xl font-bold text-[#172B3A]">
-            {loading
-              ? "—"
-              : orders.filter((order) => order.status === "DELIVERED").length}
+            {loading ? "—" : deliveredOrders}
           </p>
+
           <p className="mt-1 text-xs text-[#899198]">Delivered</p>
         </div>
       </section>
 
+      {/* Loading */}
       {loading && (
         <div className="flex min-h-52 items-center justify-center rounded-2xl border border-[#E2E0D8] bg-white">
           <div className="flex items-center gap-3 text-sm text-[#65717A]">
@@ -144,12 +165,14 @@ export default function BuyerOrdersPage() {
         </div>
       )}
 
+      {/* Error */}
       {!loading && error && (
         <div className="rounded-2xl border border-red-100 bg-white p-8 text-center">
           <p className="text-sm text-red-600">{error}</p>
+
           <button
             type="button"
-            onClick={fetchOrders}
+            onClick={() => void fetchOrders()}
             className="mt-4 rounded-lg bg-[#172B3A] px-5 py-2.5 text-xs font-semibold text-white"
           >
             Try Again
@@ -157,6 +180,7 @@ export default function BuyerOrdersPage() {
         </div>
       )}
 
+      {/* Empty state */}
       {!loading && !error && orders.length === 0 && (
         <div className="rounded-2xl border border-[#E2E0D8] bg-white px-6 py-16 text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#D7F36B]/30 text-[#172B3A]">
@@ -166,6 +190,7 @@ export default function BuyerOrdersPage() {
           <h2 className="mt-5 font-heading text-xl font-bold text-[#172B3A]">
             No orders yet
           </h2>
+
           <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#65717A]">
             You haven't purchased anything yet. Explore the marketplace and
             discover something worth keeping.
@@ -181,6 +206,7 @@ export default function BuyerOrdersPage() {
         </div>
       )}
 
+      {/* Orders list */}
       {!loading && !error && orders.length > 0 && (
         <section className="space-y-4">
           {orders.map((order) => (
@@ -188,11 +214,13 @@ export default function BuyerOrdersPage() {
               key={order.id}
               className="rounded-2xl border border-[#E2E0D8] bg-white p-4 transition hover:shadow-sm sm:p-5"
             >
+              {/* Order header */}
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE8E0] pb-4">
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-wider text-[#899198]">
                     Order Number
                   </p>
+
                   <p className="mt-1 text-sm font-bold text-[#172B3A]">
                     {order.orderNumber}
                   </p>
@@ -207,12 +235,13 @@ export default function BuyerOrdersPage() {
                 </span>
               </div>
 
+              {/* Order details */}
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-[#F6F4EE]">
                   {order.product?.image ? (
                     <Image
                       src={order.product.image}
-                      alt={order.product.title}
+                      alt={order.product.title || "Product"}
                       fill
                       unoptimized
                       sizes="80px"
@@ -229,10 +258,12 @@ export default function BuyerOrdersPage() {
                   <h2 className="line-clamp-2 text-sm font-bold text-[#172B3A]">
                     {order.product?.title || "ReLoop Product"}
                   </h2>
+
                   <p className="mt-1 text-xs text-[#899198]">
                     {order.product?.categoryName || "Marketplace"} ·{" "}
                     {order.product?.condition || "Used"}
                   </p>
+
                   <p className="mt-2 text-xs text-[#65717A]">
                     <CalendarDays className="mr-1 inline" size={13} />
                     {formatDate(order.createdAt)}
@@ -242,11 +273,13 @@ export default function BuyerOrdersPage() {
                 <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
                   <div className="sm:text-right">
                     <p className="text-[10px] text-[#899198]">Total Amount</p>
+
                     <p className="mt-1 text-base font-bold text-[#172B3A]">
                       {formatPrice(order.totalAmount)}
                     </p>
-                    <p className="mt-1 text-[10px] text-[#899198]">
-                      Cash on Delivery
+
+                    <p className="mt-1 text-[10px] font-medium text-emerald-700">
+                      Stripe Payment · Paid
                     </p>
                   </div>
 
