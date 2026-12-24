@@ -6,6 +6,8 @@ export const API_ENDPOINTS = {
   ADMIN: {
     DASHBOARD_STATS: `${API_BASE_URL}/api/admin/dashboard/stats`,
 
+    PROFILE: `${API_BASE_URL}/api/admin/profile`,
+
     USERS: `${API_BASE_URL}/api/admin/users`,
     USER_BAN: (userId: string) =>
       `${API_BASE_URL}/api/admin/users/${encodeURIComponent(userId)}/ban`,
@@ -78,6 +80,8 @@ export const API_ENDPOINTS = {
   },
 
   BUYER: {
+    PROFILE: `${API_BASE_URL}/api/buyer/profile`,
+
     DASHBOARD: `${API_BASE_URL}/api/orders/dashboard`,
     MY_ORDERS: `${API_BASE_URL}/api/orders/my-orders`,
     ORDER_BY_ID: (id: string) =>

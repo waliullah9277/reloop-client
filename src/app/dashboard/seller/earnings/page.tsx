@@ -577,7 +577,7 @@ export default function SellerEarningsPage() {
                 </p>
               </div>
 
-              <StatusBreakdown items={earnings.orderStatusBreakdown || []} />
+              <StatusBreakdown items={earnings?.orderStatusBreakdown || []} />
             </div>
           </section>
 

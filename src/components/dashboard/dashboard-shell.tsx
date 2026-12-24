@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import {
   LayoutDashboard,
@@ -25,8 +25,12 @@ import {
   Tags,
   CreditCard,
   ChartNoAxesCombined,
+  Loader2,
   type LucideIcon,
 } from "lucide-react";
+
+import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 
 import NotificationBell from "@/components/dashboard/notification-bell";
 
@@ -174,12 +178,54 @@ export default function DashboardShell({
   navItems,
 }: DashboardShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
+
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  function closeMenus() {
+    setMobileOpen(false);
+  }
+
+  // Functional Better Auth logout
+  async function handleLogout() {
+    if (isLoggingOut) return;
+
+    try {
+      setIsLoggingOut(true);
+
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        toast.error(error.message || "Logout failed. Please try again.");
+        return;
+      }
+
+      closeMenus();
+
+      toast.success("You have been logged out successfully.");
+
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Dashboard logout error:", error);
+
+      toast.error("Something went wrong while logging out.");
+    } finally {
+      setIsLoggingOut(false);
+    }
+  }
 
   const sidebar = (
     <div className="flex min-h-full flex-col">
+      {/* Sidebar Brand */}
       <Link
         href="/"
+        onClick={closeMenus}
         className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-6"
       >
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D7F36B] text-xl font-bold text-[#172B3A]">
@@ -195,6 +241,7 @@ export default function DashboardShell({
         </div>
       </Link>
 
+      {/* Sidebar Navigation */}
       <div className="px-4 pb-6 pt-7">
         <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
           Workspace
@@ -203,13 +250,19 @@ export default function DashboardShell({
         <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/dashboard/buyer" &&
+                item.href !== "/dashboard/seller" &&
+                item.href !== "/dashboard/admin" &&
+                pathname.startsWith(`${item.href}/`));
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setMobileOpen(false)}
+                onClick={closeMenus}
                 className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
                   isActive
                     ? "bg-[#D7F36B] text-[#172B3A]"
@@ -217,6 +270,7 @@ export default function DashboardShell({
                 }`}
               >
                 <Icon size={18} />
+
                 <span>{item.label}</span>
 
                 {isActive && <ArrowUpRight size={15} className="ml-auto" />}
@@ -226,9 +280,11 @@ export default function DashboardShell({
         </nav>
       </div>
 
+      {/* Sidebar Bottom Actions */}
       <div className="mt-auto border-t border-white/10 p-4">
         <Link
           href="/"
+          onClick={closeMenus}
           className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/65 transition hover:bg-white/10 hover:text-white"
         >
           <ArrowUpRight size={18} />
@@ -237,12 +293,17 @@ export default function DashboardShell({
 
         <button
           type="button"
-          disabled
-          title="Logout will be connected during authentication testing"
-          className="flex w-full cursor-not-allowed items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/35"
+          onClick={() => void handleLogout()}
+          disabled={isLoggingOut}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-red-300 transition hover:bg-red-400/10 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <LogOut size={18} />
-          Logout
+          {isLoggingOut ? (
+            <Loader2 size={18} className="animate-spin" />
+          ) : (
+            <LogOut size={18} />
+          )}
+
+          {isLoggingOut ? "Logging out..." : "Logout"}
         </button>
       </div>
     </div>
@@ -283,6 +344,7 @@ export default function DashboardShell({
       {/* Main Content */}
       <main className="min-w-0 w-full flex-1">
         <header className="relative z-30 flex h-20 items-center justify-between border-b border-[#e8e6de] bg-white px-4 sm:px-7 lg:px-9">
+          {/* Page Heading */}
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -304,6 +366,7 @@ export default function DashboardShell({
             </div>
           </div>
 
+          {/* Header Actions */}
           <div className="flex items-center gap-2 sm:gap-4">
             <Link
               href="/products"
@@ -314,13 +377,10 @@ export default function DashboardShell({
             </Link>
 
             <NotificationBell />
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#D7F36B] text-sm font-bold text-[#172B3A]">
-              R
-            </div>
           </div>
         </header>
 
+        {/* Page Content */}
         <div className="mx-auto w-full max-w-[1500px] p-4 sm:p-7 lg:p-9">
           {children}
         </div>

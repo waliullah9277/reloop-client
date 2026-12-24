@@ -16,6 +16,7 @@ export interface PublicListingSeller {
   name?: string;
   businessName?: string;
   image?: string;
+  profileImage?: string;
 }
 
 export interface PublicListing {
@@ -34,6 +35,7 @@ export interface PublicListing {
   createdAt: string;
   updatedAt: string;
   availability?: "AVAILABLE" | "RESERVED" | "SOLD";
+  isFeatured?: boolean;
 }
 
 export interface PublicListingsPagination {
@@ -53,6 +55,7 @@ export interface GetPublicListingsParams {
   minPrice?: number;
   maxPrice?: number;
   location?: string;
+  featured?: boolean;
 }
 
 export interface PublicListingsResponse {
@@ -103,7 +106,7 @@ export interface ListingReviewsResponse {
 /* -------------------------------------------------------
    GET ALL PUBLIC LISTINGS
 
-   All filtering, sorting and pagination are handled
+   Search, filtering, sorting and pagination are handled
    through backend MongoDB queries.
 ------------------------------------------------------- */
 
@@ -148,12 +151,35 @@ export async function getPublicListings(
     query.set("location", params.location.trim());
   }
 
+  if (params.featured !== undefined) {
+    query.set("featured", String(params.featured));
+  }
+
   const url = `${API_ENDPOINTS.PUBLIC.LISTINGS}?${query.toString()}`;
 
   return apiRequest<PublicListingsResponse>(url, {
     method: "GET",
     requiresAuth: false,
   });
+}
+
+/* -------------------------------------------------------
+   GET FEATURED PUBLIC LISTINGS
+
+   Fetch approved listings from the backend.
+   Featured items are prioritized by the server.
+------------------------------------------------------- */
+
+export async function getFeaturedPublicListings(
+  limit = 4,
+): Promise<PublicListing[]> {
+  const response = await getPublicListings({
+    page: 1,
+    limit,
+    featured: true,
+  });
+
+  return response.data.listings || [];
 }
 
 /* -------------------------------------------------------

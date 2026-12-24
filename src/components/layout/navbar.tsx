@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -20,6 +20,8 @@ import {
 
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { API_ENDPOINTS } from "@/lib/api/endpoints";
+import { apiRequest } from "@/lib/api/client";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -29,12 +31,54 @@ const navLinks = [
   { name: "Contact", href: "/contact" },
 ];
 
+interface ProfileAvatarProps {
+  image: string | null;
+  initials: string;
+  className: string;
+}
+
+interface ProfileImageResponse {
+  success: boolean;
+  data?: {
+    profileImage?: string | null;
+    image?: string | null;
+  };
+}
+
+function ProfileAvatar({ image, initials, className }: ProfileAvatarProps) {
+  const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [image]);
+
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#D7F36B] font-bold text-[#172B3A] ${className}`}
+    >
+      {image && !imageError ? (
+        <img
+          src={image}
+          alt="Profile"
+          className="h-full w-full object-cover"
+          referrerPolicy="no-referrer"
+          onError={() => setImageError(true)}
+        />
+      ) : (
+        initials || "U"
+      )}
+    </span>
+  );
+}
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const [apiProfileImage, setApiProfileImage] = useState<string | null>(null);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -45,6 +89,78 @@ export default function Navbar() {
 
   const role = user?.role?.toUpperCase() || "USER";
   const sellerStatus = user?.sellerStatus?.toUpperCase();
+
+  const sessionProfileImage = user
+    ? (
+        user as typeof user & {
+          image?: string | null;
+          profileImage?: string | null;
+        }
+      ).image ||
+      (
+        user as typeof user & {
+          profileImage?: string | null;
+        }
+      ).profileImage ||
+      null
+    : null;
+
+  /*
+   * BUYER and SELLER profile images are fetched directly
+   * from their own profile APIs.
+   *
+   * ADMIN continues using the Better Auth session image.
+   */
+  useEffect(() => {
+    if (!user) {
+      setApiProfileImage(null);
+      return;
+    }
+
+    if (role !== "USER" && role !== "SELLER") {
+      setApiProfileImage(null);
+      return;
+    }
+
+    let isActive = true;
+
+    const endpoint =
+      role === "SELLER"
+        ? API_ENDPOINTS.SELLER.PROFILE
+        : API_ENDPOINTS.BUYER.PROFILE;
+
+    async function loadProfileImage() {
+      try {
+        const response = await apiRequest<ProfileImageResponse>(endpoint, {
+          method: "GET",
+        });
+
+        if (!isActive) return;
+
+        const image =
+          response.data?.profileImage || response.data?.image || null;
+
+        setApiProfileImage(image);
+      } catch (error) {
+        console.error("Navbar profile image fetch failed:", error);
+
+        if (isActive) {
+          setApiProfileImage(null);
+        }
+      }
+    }
+
+    void loadProfileImage();
+
+    return () => {
+      isActive = false;
+    };
+  }, [user?.id, role, pathname]);
+
+  const profileImage =
+    role === "USER" || role === "SELLER"
+      ? apiProfileImage || sessionProfileImage
+      : sessionProfileImage;
 
   const displayRole =
     role === "ADMIN" ? "ADMIN" : role === "SELLER" ? "SELLER" : "BUYER";
@@ -62,32 +178,25 @@ export default function Navbar() {
     role === "SELLER"
       ? "/dashboard/seller/settings"
       : role === "ADMIN"
-        ? "/dashboard/admin"
+        ? "/dashboard/admin/profile"
         : "/dashboard/buyer/profile";
 
   const userName = user?.name || "ReLoop User";
 
-  const initials = userName
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
-  // ==========================================
-  // CLOSE MENUS
-  // ==========================================
+  const initials =
+    userName
+      .trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "U";
 
   function closeMenus() {
     setMenuOpen(false);
     setSearchOpen(false);
     setProfileOpen(false);
   }
-
-  // ==========================================
-  // SEARCH
-  // ==========================================
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,11 +212,9 @@ export default function Navbar() {
     setSearch("");
   }
 
-  // ==========================================
-  // LOGOUT
-  // ==========================================
-
   async function handleLogout() {
+    if (isLoggingOut) return;
+
     try {
       setIsLoggingOut(true);
 
@@ -126,20 +233,14 @@ export default function Navbar() {
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
-
       toast.error("Something went wrong while logging out.");
     } finally {
       setIsLoggingOut(false);
     }
   }
 
-  // ==========================================
-  // PROFILE DROPDOWN
-  // ==========================================
-
   const profileDropdown = user && (
     <div className="relative">
-      {/* Profile Button */}
       <button
         type="button"
         onClick={() => {
@@ -151,9 +252,11 @@ export default function Navbar() {
         aria-expanded={profileOpen}
         className="flex items-center gap-1.5 rounded-full border border-[#172B3A]/10 bg-white p-1 pr-2 transition hover:border-[#172B3A]/30 sm:gap-2 sm:p-1.5 sm:pr-3"
       >
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D7F36B] text-[10px] font-bold text-[#172B3A] sm:h-9 sm:w-9 sm:text-xs">
-          {initials || "U"}
-        </span>
+        <ProfileAvatar
+          image={profileImage}
+          initials={initials}
+          className="h-8 w-8 text-[10px] sm:h-9 sm:w-9 sm:text-xs"
+        />
 
         <span className="flex min-w-0 flex-col items-start gap-0.5">
           <span className="hidden max-w-[100px] truncate text-sm font-semibold text-[#172B3A] xl:block">
@@ -173,7 +276,6 @@ export default function Navbar() {
         />
       </button>
 
-      {/* Profile Dropdown */}
       <AnimatePresence>
         {profileOpen && (
           <>
@@ -191,12 +293,13 @@ export default function Navbar() {
               transition={{ duration: 0.16 }}
               className="absolute right-0 top-full z-50 mt-3 w-[250px] overflow-hidden rounded-2xl border border-[#172B3A]/10 bg-white shadow-xl sm:w-[270px]"
             >
-              {/* User Information */}
               <div className="border-b border-[#172B3A]/10 bg-[#F6F4EE] p-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D7F36B] text-sm font-bold text-[#172B3A]">
-                    {initials || "U"}
-                  </span>
+                  <ProfileAvatar
+                    image={profileImage}
+                    initials={initials}
+                    className="h-11 w-11 text-sm"
+                  />
 
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-[#172B3A]">
@@ -218,7 +321,6 @@ export default function Navbar() {
                 </div>
               </div>
 
-              {/* Dropdown Links */}
               <div className="p-2">
                 <Link
                   href={dashboardHref}
@@ -256,10 +358,6 @@ export default function Navbar() {
       </AnimatePresence>
     </div>
   );
-
-  // ==========================================
-  // MAIN NAVBAR
-  // ==========================================
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#172B3A]/10 bg-[#F6F4EE]/95 backdrop-blur-xl">
@@ -386,10 +484,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* =====================================
-          TABLET AND MOBILE SEARCH
-      ====================================== */}
-
+      {/* Tablet and Mobile Search */}
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -425,10 +520,7 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* =====================================
-          MOBILE NAVIGATION
-      ====================================== */}
-
+      {/* Mobile Navigation */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -465,11 +557,12 @@ export default function Navbar() {
                   <div className="h-10 animate-pulse rounded-full bg-[#172B3A]/10" />
                 ) : user ? (
                   <div className="space-y-2">
-                    {/* Mobile User Information */}
                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-white p-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D7F36B] text-sm font-bold text-[#172B3A]">
-                        {initials || "U"}
-                      </span>
+                      <ProfileAvatar
+                        image={profileImage}
+                        initials={initials}
+                        className="h-10 w-10 text-sm"
+                      />
 
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-[#172B3A]">
@@ -512,7 +605,7 @@ export default function Navbar() {
                       type="button"
                       onClick={handleLogout}
                       disabled={isLoggingOut}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] hover:bg-red-50"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] hover:bg-red-50 disabled:opacity-50"
                     >
                       <LogOut size={18} />
                       {isLoggingOut ? "Logging out..." : "Logout"}
