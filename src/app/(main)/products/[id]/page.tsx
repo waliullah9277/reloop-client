@@ -401,8 +401,8 @@ function ProductDetailsContent() {
 
       const role = session.user.role?.toUpperCase();
 
-      if (role !== "USER") {
-        toast.error("Only buyer accounts can place orders.");
+      if (role !== "USER" && role !== "SELLER") {
+        toast.error("Only buyer and seller accounts can place orders.");
         return;
       }
 
