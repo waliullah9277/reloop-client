@@ -29,9 +29,15 @@ export const API_ENDPOINTS = {
     ORDER_SUMMARY: `${API_BASE_URL}/api/admin/orders/summary`,
     ORDER_BY_ID: (orderId: string) =>
       `${API_BASE_URL}/api/admin/orders/${encodeURIComponent(orderId)}`,
+
     PAYMENTS: `${API_BASE_URL}/api/admin/orders/payments`,
     PAYMENT_BY_ID: (paymentId: string) =>
       `${API_BASE_URL}/api/admin/orders/payments/${encodeURIComponent(paymentId)}`,
+
+    REVIEWS: `${API_BASE_URL}/api/admin/reviews`,
+    REVIEW_SUMMARY: `${API_BASE_URL}/api/admin/reviews/summary`,
+    REVIEW_BY_ID: (reviewId: string) =>
+      `${API_BASE_URL}/api/admin/reviews/${encodeURIComponent(reviewId)}`,
   },
 
   SELLER_APPLICATIONS: {

@@ -155,6 +155,11 @@ export const adminNavItems: DashboardNavItem[] = [
     icon: CreditCard,
   },
   {
+    label: "Review Moderation",
+    href: "/dashboard/admin/reviews",
+    icon: Star,
+  },
+  {
     label: "Reports & Analytics",
     href: "/dashboard/admin/reports",
     icon: ChartNoAxesCombined,
