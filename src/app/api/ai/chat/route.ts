@@ -72,6 +72,22 @@ function jsonError(
 }
 
 /* -------------------------------------------------------
+   GEMINI ERROR HELPERS
+------------------------------------------------------- */
+
+function getGeminiErrorStatus(error: unknown): number | null {
+  if (typeof error === "object" && error !== null && "status" in error) {
+    const status = (error as { status?: unknown }).status;
+
+    if (typeof status === "number" && Number.isInteger(status)) {
+      return status;
+    }
+  }
+
+  return null;
+}
+
+/* -------------------------------------------------------
    REQUEST VALIDATION
 ------------------------------------------------------- */
 
@@ -417,7 +433,7 @@ ${liveMarketplaceData}
 `;
 
     /* -----------------------------------------------
-       9. GENERATE GEMINI RESPONSE
+       9. GENERATE GEMINI RESPONSE WITH RETRIES
     ----------------------------------------------- */
 
     let generatedReply = "";
@@ -429,12 +445,68 @@ ${liveMarketplaceData}
         config: {
           systemInstruction,
           maxOutputTokens: 900,
+
+          // Retry temporary Gemini API failures.
+          httpOptions: {
+            retryOptions: {
+              // 3 total attempts: 1 original + 2 retries.
+              attempts: 3,
+
+              // First retry after approximately 1 second.
+              initialDelay: 1,
+
+              // Limit retry delay for realtime chat.
+              maxDelay: 3,
+
+              // Exponential backoff.
+              expBase: 2,
+
+              // Add jitter to avoid synchronized retries.
+              jitter: 1,
+
+              // Retry only temporary HTTP failures.
+              httpStatusCodes: [408, 429, 500, 502, 503, 504, 529],
+            },
+          },
         },
       });
 
       generatedReply = geminiResponse.text?.trim() || "";
     } catch (error) {
-      console.error("Gemini response generation failed:", error);
+      const geminiStatus = getGeminiErrorStatus(error);
+
+      console.error("Gemini response generation failed:", {
+        model: GEMINI_MODEL,
+        status: geminiStatus,
+        error,
+      });
+
+      // Gemini service is temporarily overloaded.
+      if (
+        geminiStatus === 503 ||
+        (geminiStatus !== null && geminiStatus >= 500)
+      ) {
+        return jsonError(
+          "ReLoop AI is temporarily busy. Please try again in a moment.",
+          503,
+          {
+            code: "AI_TEMPORARILY_UNAVAILABLE",
+            retryable: true,
+          },
+        );
+      }
+
+      // Request rate limit reached.
+      if (geminiStatus === 429) {
+        return jsonError(
+          "The AI assistant is receiving too many requests. Please wait a moment and try again.",
+          429,
+          {
+            code: "AI_RATE_LIMITED",
+            retryable: true,
+          },
+        );
+      }
 
       return jsonError(
         "The AI assistant couldn't generate a response. Please try again.",
