@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
 import {
   ArrowRight,
   Eye,
   EyeOff,
+  ImagePlus,
   Leaf,
   Recycle,
   Sparkles,
@@ -16,36 +20,107 @@ import {
   Check,
   X,
   ShieldCheck,
+  Trash2,
 } from "lucide-react";
+
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { apiRequest } from "@/lib/api/client";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type AccountType = "BUYER" | "SELLER";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+const MAX_PROFILE_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_PROFILE_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+];
+
+interface ProfileImageUploadResponse {
+  success: boolean;
+  message: string;
+  data?: {
+    profileImage: string;
+    image: string;
+  };
+}
+
 export default function RegisterPage() {
   const router = useRouter();
 
-  // Form states
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // ==========================================
+  // FORM STATES
+  // ==========================================
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // Account type
+  // ==========================================
+  // PROFILE IMAGE STATES
+  // ==========================================
+
+  const [profileImage, setProfileImage] = useState<File | null>(null);
+
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(
+    null,
+  );
+
+  // ==========================================
+  // ACCOUNT TYPE
+  // ==========================================
+
   const [accountType, setAccountType] = useState<AccountType>("BUYER");
 
-  // Password visibility
+  // ==========================================
+  // PASSWORD VISIBILITY
+  // ==========================================
+
   const [showPassword, setShowPassword] = useState(false);
+
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Loading state
+  // ==========================================
+  // LOADING
+  // ==========================================
+
   const [isLoading, setIsLoading] = useState(false);
 
-  // Password validation
+  // ==========================================
+  // PROFILE IMAGE PREVIEW
+  // ==========================================
+
+  useEffect(() => {
+    if (!profileImage) {
+      setProfileImagePreview(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(profileImage);
+
+    setProfileImagePreview(objectUrl);
+
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [profileImage]);
+
+  // ==========================================
+  // PASSWORD VALIDATION
+  // ==========================================
+
   const passwordRules = [
     {
       label: "At least 8 characters",
@@ -75,11 +150,92 @@ export default function RegisterPage() {
     confirmPassword.length > 0 && password === confirmPassword;
 
   // ==========================================
+  // SELECT PROFILE IMAGE
+  // ==========================================
+
+  const handleProfileImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    // File type validation
+    if (!ALLOWED_PROFILE_IMAGE_TYPES.includes(file.type)) {
+      toast.error("Only JPEG, PNG, WebP and AVIF images are allowed.");
+
+      event.target.value = "";
+      return;
+    }
+
+    // File size validation
+    if (file.size > MAX_PROFILE_IMAGE_SIZE) {
+      toast.error("Profile image cannot exceed 5 MB.");
+
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size === 0) {
+      toast.error("Selected image is empty.");
+
+      event.target.value = "";
+      return;
+    }
+
+    setProfileImage(file);
+  };
+
+  // ==========================================
+  // REMOVE PROFILE IMAGE
+  // ==========================================
+
+  const handleRemoveProfileImage = () => {
+    setProfileImage(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  // ==========================================
+  // UPLOAD PROFILE IMAGE TO SERVER
+  // ==========================================
+
+  const uploadProfileImage = async (file: File) => {
+    const formData = new FormData();
+
+    formData.append("profileImage", file);
+
+    const result = await apiRequest<ProfileImageUploadResponse>(
+      `${API_BASE_URL}/api/profile/image`,
+      {
+        method: "PATCH",
+        body: formData,
+      },
+    );
+
+    return result;
+  };
+
+  // ==========================================
+  // REDIRECT AFTER REGISTRATION
+  // ==========================================
+
+  const redirectAfterRegistration = () => {
+    if (accountType === "SELLER") {
+      router.replace("/seller-status");
+    } else {
+      router.replace("/");
+    }
+
+    router.refresh();
+  };
+
+  // ==========================================
   // REGISTER
   // ==========================================
 
-  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
     if (isLoading) return;
 
@@ -94,6 +250,12 @@ export default function RegisterPage() {
 
     if (!emailRegex.test(email.trim())) {
       toast.error("Please enter a valid email address.");
+      return;
+    }
+
+    // Profile image validation
+    if (!profileImage) {
+      toast.error("Please upload your profile image.");
       return;
     }
 
@@ -112,39 +274,81 @@ export default function RegisterPage() {
     try {
       setIsLoading(true);
 
+      // ========================================
+      // STEP 1: CREATE BETTER AUTH ACCOUNT
+      // ========================================
+
       const { error } = await authClient.signUp.email({
         name: name.trim(),
+
         email: email.trim().toLowerCase(),
+
         password,
+
         accountType,
 
-        // Required by the currently inferred Better Auth client type.
-        // Backend databaseHooks remains responsible for the final values.
         role: accountType === "SELLER" ? "SELLER" : "USER",
+
         sellerStatus: accountType === "SELLER" ? "PENDING" : "NOT_APPLICABLE",
       });
 
       if (error) {
         toast.error(error.message || "Registration failed. Please try again.");
+
         return;
       }
 
+      // ========================================
+      // STEP 2: UPLOAD PROFILE IMAGE
+      // ========================================
+
+      try {
+        await uploadProfileImage(profileImage);
+      } catch (uploadError) {
+        console.error("Registration profile image upload failed:", uploadError);
+
+        toast.error(
+          "Your account was created, but profile image upload failed. Please upload it later from Profile Settings.",
+          {
+            duration: 6000,
+          },
+        );
+
+        // Account has already been created.
+        // Never retry registration here.
+        redirectAfterRegistration();
+
+        return;
+      }
+
+      // ========================================
+      // STEP 3: SUCCESS
+      // ========================================
+
       toast.success(
         accountType === "SELLER"
-          ? "Seller account created successfully!"
-          : "Buyer account created successfully!",
+          ? "Seller account created and profile image uploaded successfully!"
+          : "Buyer account created and profile image uploaded successfully!",
       );
 
-      router.push("/");
-      router.refresh();
+      // Seller must complete seller verification.
+      redirectAfterRegistration();
     } catch (error) {
       console.error("Registration error:", error);
 
-      toast.error("Something went wrong. Please try again.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
     } finally {
       setIsLoading(false);
     }
   };
+
+  // ==========================================
+  // UI
+  // ==========================================
 
   return (
     <main className="min-h-screen bg-[#F6F4EE] p-3 sm:p-5 lg:p-6">
@@ -154,14 +358,12 @@ export default function RegisterPage() {
         ===================================== */}
 
         <section className="relative hidden overflow-hidden bg-[#172B3A] p-10 text-white lg:flex lg:flex-col lg:justify-center xl:p-14">
-          {/* Decorative circles */}
           <div className="pointer-events-none absolute -right-32 -top-32 h-[440px] w-[440px] rounded-full border border-white/10" />
 
           <div className="pointer-events-none absolute -right-20 -top-20 h-[320px] w-[320px] rounded-full border border-white/10" />
 
           <div className="pointer-events-none absolute -bottom-40 -left-32 h-[450px] w-[450px] rounded-full bg-[#D7F36B]/10 blur-3xl" />
 
-          {/* Main content */}
           <div className="relative z-10 max-w-xl py-12">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold tracking-wide text-[#D7F36B]">
               <Sparkles size={15} />
@@ -181,7 +383,6 @@ export default function RegisterPage() {
               shopping creates more value.
             </p>
 
-            {/* Benefits */}
             <div className="mt-12 space-y-5">
               <div className="flex items-center gap-4">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-[#D7F36B]">
@@ -225,6 +426,7 @@ export default function RegisterPage() {
         <section className="flex items-center justify-center px-5 py-10 sm:px-10 lg:px-12 xl:px-20">
           <div className="w-full max-w-md">
             {/* Mobile Brand */}
+
             <Link
               href="/"
               className="mb-10 flex w-fit items-center gap-2 lg:hidden"
@@ -239,6 +441,7 @@ export default function RegisterPage() {
             </Link>
 
             {/* Heading */}
+
             <div className="mb-7">
               <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D7F36B]/40 text-[#172B3A]">
                 <UserPlus size={25} />
@@ -258,7 +461,9 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={handleRegister} className="space-y-5">
-              {/* ACCOUNT TYPE SELECTION */}
+              {/* =================================
+                  ACCOUNT TYPE
+              ================================= */}
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-[#172B3A]">
@@ -267,6 +472,7 @@ export default function RegisterPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   {/* BUYER */}
+
                   <button
                     type="button"
                     onClick={() => setAccountType("BUYER")}
@@ -298,6 +504,7 @@ export default function RegisterPage() {
                   </button>
 
                   {/* SELLER */}
+
                   <button
                     type="button"
                     onClick={() => setAccountType("SELLER")}
@@ -330,7 +537,104 @@ export default function RegisterPage() {
                 </div>
               </div>
 
-              {/* FULL NAME */}
+              {/* =================================
+                  PROFILE IMAGE UPLOAD
+              ================================= */}
+
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-[#172B3A]">
+                  Profile picture
+                  <span className="ml-1 text-[#E47B5D]">*</span>
+                </Label>
+
+                <div className="flex items-center gap-4 rounded-2xl border border-dashed border-[#172B3A]/20 bg-[#FAF9F6] p-4">
+                  {/* Image Preview */}
+
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#172B3A]/10 bg-[#EAE8E0]">
+                    {profileImagePreview ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={profileImagePreview}
+                        alt="Profile image preview"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1 text-[#879197]">
+                        <ImagePlus size={26} />
+
+                        <span className="text-[9px] font-semibold">
+                          No image
+                        </span>
+                      </div>
+                    )}
+
+                    {profileImage && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition hover:bg-black/35 hover:opacity-100">
+                        <Check size={20} className="text-white" />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Upload Controls */}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-[#172B3A]">
+                      {profileImage ? profileImage.name : "Upload your photo"}
+                    </p>
+
+                    <p className="mt-1 text-[11px] leading-5 text-[#879197]">
+                      JPEG, PNG, WebP or AVIF.
+                      <br />
+                      Maximum file size 5 MB.
+                    </p>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        id="profileImage"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        onChange={handleProfileImageChange}
+                        disabled={isLoading}
+                        className="sr-only"
+                      />
+
+                      <label
+                        htmlFor="profileImage"
+                        className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#172B3A] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#294557] ${
+                          isLoading ? "pointer-events-none opacity-50" : ""
+                        }`}
+                      >
+                        <ImagePlus size={14} />
+
+                        {profileImage ? "Change photo" : "Choose photo"}
+                      </label>
+
+                      {profileImage && (
+                        <button
+                          type="button"
+                          onClick={handleRemoveProfileImage}
+                          disabled={isLoading}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-[#E47B5D] transition hover:bg-[#E47B5D]/10"
+                        >
+                          <Trash2 size={13} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {!profileImage && (
+                  <p className="text-[11px] text-[#879197]">
+                    A profile picture is required to create your account.
+                  </p>
+                )}
+              </div>
+
+              {/* =================================
+                  FULL NAME
+              ================================= */}
 
               <div className="space-y-2">
                 <Label
@@ -354,7 +658,9 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* EMAIL */}
+              {/* =================================
+                  EMAIL
+              ================================= */}
 
               <div className="space-y-2">
                 <Label
@@ -377,7 +683,9 @@ export default function RegisterPage() {
                 />
               </div>
 
-              {/* PASSWORD */}
+              {/* =================================
+                  PASSWORD
+              ================================= */}
 
               <div className="space-y-2">
                 <Label
@@ -407,14 +715,12 @@ export default function RegisterPage() {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    aria-pressed={showPassword}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-[#879197] transition-colors hover:text-[#172B3A]"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
 
-                {/* Password strength requirements */}
                 {password.length > 0 && (
                   <div className="rounded-xl border border-[#E2E0D8] bg-[#FAF9F6] p-3">
                     <p className="mb-3 text-xs font-semibold text-[#172B3A]">
@@ -452,14 +758,12 @@ export default function RegisterPage() {
                     <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#E2E0D8]">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          passwordRules.every((rule) => rule.valid)
-                            ? "bg-green-600"
-                            : "bg-[#E47B5D]"
+                          isPasswordValid ? "bg-green-600" : "bg-[#E47B5D]"
                         }`}
                         style={{
                           width: `${
                             (passwordRules.filter((rule) => rule.valid).length /
-                              5) *
+                              passwordRules.length) *
                             100
                           }%`,
                         }}
@@ -469,7 +773,9 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              {/* CONFIRM PASSWORD */}
+              {/* =================================
+                  CONFIRM PASSWORD
+              ================================= */}
 
               <div className="space-y-2">
                 <Label
@@ -507,7 +813,6 @@ export default function RegisterPage() {
                         ? "Hide confirm password"
                         : "Show confirm password"
                     }
-                    aria-pressed={showConfirmPassword}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-[#879197] transition-colors hover:text-[#172B3A]"
                   >
                     {showConfirmPassword ? (
@@ -539,7 +844,9 @@ export default function RegisterPage() {
                 )}
               </div>
 
-              {/* SUBMIT BUTTON */}
+              {/* =================================
+                  REGISTER BUTTON
+              ================================= */}
 
               <Button
                 type="submit"
@@ -547,7 +854,7 @@ export default function RegisterPage() {
                 className="group mt-2 h-12 w-full rounded-xl bg-[#172B3A] text-sm font-semibold text-white transition-all hover:bg-[#263F50] disabled:opacity-70"
               >
                 {isLoading ? (
-                  "Creating account..."
+                  "Creating account and uploading image..."
                 ) : (
                   <>
                     Create my {accountType === "SELLER" ? "seller" : "buyer"}{" "}
@@ -561,7 +868,9 @@ export default function RegisterPage() {
               </Button>
             </form>
 
-            {/* LOGIN LINK */}
+            {/* =================================
+                LOGIN LINK
+            ================================= */}
 
             <p className="mt-7 text-center text-sm text-[#65717A]">
               Already have an account?{" "}
@@ -573,7 +882,9 @@ export default function RegisterPage() {
               </Link>
             </p>
 
-            {/* Security note */}
+            {/* =================================
+                SECURITY NOTE
+            ================================= */}
 
             <div className="mt-8 flex items-start justify-center gap-2 text-center">
               <ShieldCheck
@@ -582,8 +893,9 @@ export default function RegisterPage() {
               />
 
               <p className="max-w-sm text-xs leading-6 text-[#9AA1A5]">
-                Your account information is protected. By creating an account,
-                you agree to ReLoop's Terms of Service and Privacy Policy.
+                Your account information and profile image are protected. By
+                creating an account, you agree to ReLoop's Terms of Service and
+                Privacy Policy.
               </p>
             </div>
           </div>

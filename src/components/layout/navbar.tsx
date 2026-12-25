@@ -16,6 +16,8 @@ import {
   Settings,
   LogOut,
   UserRound,
+  ShoppingBag,
+  Package,
 } from "lucide-react";
 
 import { toast } from "sonner";
@@ -75,6 +77,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
   const [search, setSearch] = useState("");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -88,7 +91,21 @@ export default function Navbar() {
   const user = session?.user;
 
   const role = user?.role?.toUpperCase() || "USER";
+
   const sellerStatus = user?.sellerStatus?.toUpperCase();
+
+  const isApprovedSeller = role === "SELLER" && sellerStatus === "APPROVED";
+
+  const canAccessOrders = role === "USER" || isApprovedSeller;
+
+  const canAccessListings = isApprovedSeller;
+
+  const myOrdersHref =
+    role === "SELLER"
+      ? "/dashboard/seller/purchases"
+      : "/dashboard/buyer/orders";
+
+  const myListingsHref = "/dashboard/seller/listings";
 
   const sessionProfileImage = user
     ? (
@@ -192,11 +209,19 @@ export default function Navbar() {
       .slice(0, 2)
       .toUpperCase() || "U";
 
+  // ==========================================
+  // CLOSE ALL MENUS
+  // ==========================================
+
   function closeMenus() {
     setMenuOpen(false);
     setSearchOpen(false);
     setProfileOpen(false);
   }
+
+  // ==========================================
+  // SEARCH
+  // ==========================================
 
   function handleSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -211,6 +236,10 @@ export default function Navbar() {
     setMenuOpen(false);
     setSearch("");
   }
+
+  // ==========================================
+  // LOGOUT
+  // ==========================================
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -233,11 +262,24 @@ export default function Navbar() {
       router.refresh();
     } catch (error) {
       console.error("Logout error:", error);
+
       toast.error("Something went wrong while logging out.");
     } finally {
       setIsLoggingOut(false);
     }
   }
+
+  // ==========================================
+  // ACTIVE ROUTE
+  // ==========================================
+
+  function isActiveRoute(href: string) {
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  // ==========================================
+  // SHARED PROFILE DROPDOWN
+  // ==========================================
 
   const profileDropdown = user && (
     <div className="relative">
@@ -287,12 +329,26 @@ export default function Navbar() {
             />
 
             <motion.div
-              initial={{ opacity: 0, y: 8, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
+              initial={{
+                opacity: 0,
+                y: 8,
+                scale: 0.97,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+              }}
+              exit={{
+                opacity: 0,
+                y: 8,
+                scale: 0.97,
+              }}
               transition={{ duration: 0.16 }}
-              className="absolute right-0 top-full z-50 mt-3 w-[250px] overflow-hidden rounded-2xl border border-[#172B3A]/10 bg-white shadow-xl sm:w-[270px]"
+              className="absolute right-0 top-full z-50 mt-3 w-[260px] overflow-hidden rounded-2xl border border-[#172B3A]/10 bg-white shadow-xl sm:w-[280px]"
             >
+              {/* Profile Header */}
+
               <div className="border-b border-[#172B3A]/10 bg-[#F6F4EE] p-4">
                 <div className="flex items-center gap-3">
                   <ProfileAvatar
@@ -321,20 +377,64 @@ export default function Navbar() {
                 </div>
               </div>
 
+              {/* Account Links */}
+
               <div className="p-2">
                 <Link
                   href={dashboardHref}
                   onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#172B3A] transition hover:bg-[#F6F4EE]"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                    isActiveRoute(dashboardHref)
+                      ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                      : "text-[#172B3A] hover:bg-[#F6F4EE]"
+                  }`}
                 >
                   <LayoutDashboard size={18} />
                   Dashboard
                 </Link>
 
+                {/* My Listings: Approved sellers only */}
+
+                {canAccessListings && (
+                  <Link
+                    href={myListingsHref}
+                    onClick={closeMenus}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                      isActiveRoute(myListingsHref)
+                        ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                        : "text-[#172B3A] hover:bg-[#F6F4EE]"
+                    }`}
+                  >
+                    <Package size={18} />
+                    My Listings
+                  </Link>
+                )}
+
+                {/* My Orders: Buyer and approved seller */}
+
+                {canAccessOrders && (
+                  <Link
+                    href={myOrdersHref}
+                    onClick={closeMenus}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                      isActiveRoute(myOrdersHref)
+                        ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                        : "text-[#172B3A] hover:bg-[#F6F4EE]"
+                    }`}
+                  >
+                    <ShoppingBag size={18} />
+                    My Orders
+                  </Link>
+                )}
+
                 <Link
                   href={profileHref}
                   onClick={closeMenus}
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#172B3A] transition hover:bg-[#F6F4EE]"
+                  className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                    isActiveRoute(profileHref)
+                      ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                      : "text-[#172B3A] hover:bg-[#F6F4EE]"
+                  }`}
                 >
                   <Settings size={18} />
                   Profile & Settings
@@ -349,6 +449,7 @@ export default function Navbar() {
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] transition hover:bg-red-50 disabled:opacity-50"
                 >
                   <LogOut size={18} />
+
                   {isLoggingOut ? "Logging out..." : "Logout"}
                 </button>
               </div>
@@ -359,10 +460,17 @@ export default function Navbar() {
     </div>
   );
 
+  // ==========================================
+  // NAVBAR UI
+  // ==========================================
+
   return (
     <header className="sticky top-0 z-50 border-b border-[#172B3A]/10 bg-[#F6F4EE]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
+        {/* =====================================
+            LOGO
+        ===================================== */}
+
         <Link
           href="/"
           onClick={closeMenus}
@@ -383,12 +491,13 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Navigation */}
+        {/* =====================================
+            DESKTOP NAVIGATION
+        ===================================== */}
+
         <nav className="hidden items-center gap-4 md:flex lg:gap-7">
           {navLinks.map((link) => {
-            const active =
-              pathname === link.href ||
-              (link.href !== "/" && pathname.startsWith(link.href));
+            const active = isActiveRoute(link.href);
 
             return (
               <Link
@@ -406,7 +515,10 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* Desktop Search */}
+        {/* =====================================
+            DESKTOP SEARCH
+        ===================================== */}
+
         <form
           onSubmit={handleSearch}
           className="hidden w-full max-w-[230px] items-center rounded-full border border-[#172B3A]/10 bg-white px-3 py-2 lg:flex"
@@ -425,7 +537,10 @@ export default function Navbar() {
           </button>
         </form>
 
-        {/* Desktop Authentication */}
+        {/* =====================================
+            DESKTOP AUTHENTICATION
+        ===================================== */}
+
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {isPending ? (
             <div className="h-10 w-24 animate-pulse rounded-full bg-[#172B3A]/10" />
@@ -450,7 +565,10 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Tablet and Mobile Actions */}
+        {/* =====================================
+            TABLET & MOBILE ACTIONS
+        ===================================== */}
+
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
           {!isPending && user && profileDropdown}
 
@@ -484,7 +602,10 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Tablet and Mobile Search */}
+      {/* =====================================
+          TABLET & MOBILE SEARCH
+      ===================================== */}
+
       <AnimatePresence>
         {searchOpen && (
           <motion.div
@@ -520,7 +641,10 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* Mobile Navigation */}
+      {/* =====================================
+          MOBILE NAVIGATION
+      ===================================== */}
+
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -531,10 +655,10 @@ export default function Navbar() {
             className="overflow-hidden border-t border-[#172B3A]/10 bg-[#F6F4EE] md:hidden"
           >
             <nav className="flex flex-col px-5 py-4">
+              {/* Public Navigation */}
+
               {navLinks.map((link) => {
-                const active =
-                  pathname === link.href ||
-                  (link.href !== "/" && pathname.startsWith(link.href));
+                const active = isActiveRoute(link.href);
 
                 return (
                   <Link
@@ -552,11 +676,15 @@ export default function Navbar() {
                 );
               })}
 
+              {/* Mobile Account Menu */}
+
               <div className="mt-3 border-t border-[#172B3A]/10 pt-4">
                 {isPending ? (
                   <div className="h-10 animate-pulse rounded-full bg-[#172B3A]/10" />
                 ) : user ? (
                   <div className="space-y-2">
+                    {/* User Information */}
+
                     <div className="mb-2 flex items-center gap-3 rounded-xl bg-white p-3">
                       <ProfileAvatar
                         image={profileImage}
@@ -583,31 +711,80 @@ export default function Navbar() {
                       </div>
                     </div>
 
+                    {/* Dashboard */}
+
                     <Link
                       href={dashboardHref}
                       onClick={closeMenus}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#172B3A] hover:bg-white"
+                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+                        isActiveRoute(dashboardHref)
+                          ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                          : "text-[#172B3A] hover:bg-white"
+                      }`}
                     >
                       <LayoutDashboard size={18} />
                       Dashboard
                     </Link>
 
+                    {/* My Listings */}
+
+                    {canAccessListings && (
+                      <Link
+                        href={myListingsHref}
+                        onClick={closeMenus}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+                          isActiveRoute(myListingsHref)
+                            ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                            : "text-[#172B3A] hover:bg-white"
+                        }`}
+                      >
+                        <Package size={18} />
+                        My Listings
+                      </Link>
+                    )}
+
+                    {/* My Orders */}
+
+                    {canAccessOrders && (
+                      <Link
+                        href={myOrdersHref}
+                        onClick={closeMenus}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+                          isActiveRoute(myOrdersHref)
+                            ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                            : "text-[#172B3A] hover:bg-white"
+                        }`}
+                      >
+                        <ShoppingBag size={18} />
+                        My Orders
+                      </Link>
+                    )}
+
+                    {/* Profile */}
+
                     <Link
                       href={profileHref}
                       onClick={closeMenus}
-                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#172B3A] hover:bg-white"
+                      className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold ${
+                        isActiveRoute(profileHref)
+                          ? "bg-[#D7F36B]/30 text-[#172B3A]"
+                          : "text-[#172B3A] hover:bg-white"
+                      }`}
                     >
                       <UserRound size={18} />
                       Profile & Settings
                     </Link>
 
+                    {/* Logout */}
+
                     <button
                       type="button"
                       onClick={handleLogout}
                       disabled={isLoggingOut}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] hover:bg-red-50 disabled:opacity-50"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] transition hover:bg-red-50 disabled:opacity-50"
                     >
                       <LogOut size={18} />
+
                       {isLoggingOut ? "Logging out..." : "Logout"}
                     </button>
                   </div>
