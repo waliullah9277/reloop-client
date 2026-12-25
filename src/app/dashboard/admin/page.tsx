@@ -1,4 +1,5 @@
 import Link from "next/link";
+
 import {
   Users,
   Package,
@@ -14,6 +15,11 @@ import {
 } from "lucide-react";
 
 import AdminDashboardStats from "@/components/dashboard/admin-dashboard-stats";
+import AdminMonthlyAnalytics from "@/components/dashboard/admin-monthly-analytics";
+
+// ==========================================
+// QUICK ACTIONS
+// ==========================================
 
 const quickActions = [
   {
@@ -42,12 +48,20 @@ const quickActions = [
   },
 ];
 
+// ==========================================
+// ADMIN DASHBOARD
+// ==========================================
+
 export default function AdminDashboardPage() {
   return (
     <div className="space-y-8">
-      {/* Welcome Section */}
+      {/* =====================================
+          WELCOME SECTION
+      ===================================== */}
+
       <section className="relative overflow-hidden rounded-3xl bg-[#172B3A] p-6 text-white sm:p-8 lg:p-10">
         <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#D7F36B]/10 blur-3xl" />
+
         <div className="absolute -bottom-24 right-1/3 h-56 w-56 rounded-full bg-blue-400/10 blur-3xl" />
 
         <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
@@ -77,15 +91,28 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Dynamic Statistics */}
+      {/* =====================================
+          PLATFORM OVERVIEW
+      ===================================== */}
+
       <AdminDashboardStats />
 
-      {/* Quick Actions */}
+      {/* =====================================
+          ADVANCED MARKETPLACE ANALYTICS
+      ===================================== */}
+
+      <AdminMonthlyAnalytics />
+
+      {/* =====================================
+          QUICK ACTIONS
+      ===================================== */}
+
       <section>
         <div className="mb-5">
           <h3 className="font-heading text-xl font-bold text-[#172B3A]">
             Quick Management
           </h3>
+
           <p className="mt-1 text-sm text-gray-500">
             Quickly access important administration tools.
           </p>
@@ -110,6 +137,7 @@ export default function AdminDashboardPage() {
                     <h4 className="font-semibold text-[#172B3A]">
                       {action.title}
                     </h4>
+
                     <p className="mt-1 text-sm text-gray-500">
                       {action.description}
                     </p>
@@ -126,14 +154,20 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
-      {/* Platform Activity */}
+      {/* =====================================
+          PLATFORM ACTIVITY & PENDING TASKS
+      ===================================== */}
+
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        {/* Platform Activity */}
+
         <div className="rounded-2xl border border-[#eae8df] bg-white p-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-heading text-lg font-bold text-[#172B3A]">
                 Recent Platform Activity
               </h3>
+
               <p className="mt-1 text-sm text-gray-500">
                 Latest updates from your marketplace.
               </p>
@@ -159,12 +193,15 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Pending Tasks */}
+
         <div className="rounded-2xl border border-[#eae8df] bg-white p-6">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-heading text-lg font-bold text-[#172B3A]">
                 Pending Tasks
               </h3>
+
               <p className="mt-1 text-sm text-gray-500">
                 Items that may require your attention.
               </p>
@@ -189,6 +226,7 @@ export default function AdminDashboardPage() {
                   <p className="text-sm font-semibold text-[#172B3A]">
                     Seller Applications
                   </p>
+
                   <p className="mt-1 text-xs text-gray-500">
                     Review pending applications
                   </p>
@@ -211,6 +249,7 @@ export default function AdminDashboardPage() {
                   <p className="text-sm font-semibold text-[#172B3A]">
                     Product Listings
                   </p>
+
                   <p className="mt-1 text-xs text-gray-500">
                     Review marketplace listings
                   </p>
