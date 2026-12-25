@@ -29,8 +29,8 @@ The platform connects buyers and sellers through a secure marketplace with produ
 
 ## Live Application
 
-- **Live Website:** [Add your deployed frontend URL]
-- **Backend API:** [Add your deployed backend URL]
+- **Live Website:** https://reloop-client.vercel.app/
+- **Backend API:** https://reloop-server.vercel.app/api/health
 
 ---
 
