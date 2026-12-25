@@ -48,10 +48,26 @@ type DashboardShellProps = {
 };
 
 export const buyerNavItems: DashboardNavItem[] = [
-  { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
-  { label: "My Orders", href: "/dashboard/buyer/orders", icon: ShoppingBag },
-  { label: "Wishlist", href: "/dashboard/buyer/wishlist", icon: Heart },
-  { label: "My Reviews", href: "/dashboard/buyer/reviews", icon: Star },
+  {
+    label: "Overview",
+    href: "/dashboard/buyer",
+    icon: LayoutDashboard,
+  },
+  {
+    label: "My Orders",
+    href: "/dashboard/buyer/orders",
+    icon: ShoppingBag,
+  },
+  {
+    label: "Wishlist",
+    href: "/dashboard/buyer/wishlist",
+    icon: Heart,
+  },
+  {
+    label: "My Reviews",
+    href: "/dashboard/buyer/reviews",
+    icon: Star,
+  },
   {
     label: "Become a Seller",
     href: "/dashboard/buyer/become-seller",
@@ -70,7 +86,11 @@ export const sellerNavItems: DashboardNavItem[] = [
     href: "/dashboard/seller",
     icon: LayoutDashboard,
   },
-  { label: "My Listings", href: "/dashboard/seller/listings", icon: Package },
+  {
+    label: "My Listings",
+    href: "/dashboard/seller/listings",
+    icon: Package,
+  },
   {
     label: "Add New Product",
     href: "/dashboard/seller/add-product",
@@ -86,8 +106,16 @@ export const sellerNavItems: DashboardNavItem[] = [
     href: "/dashboard/seller/purchases",
     icon: ShoppingCart,
   },
-  { label: "Earnings", href: "/dashboard/seller/earnings", icon: Wallet },
-  { label: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
+  {
+    label: "Earnings",
+    href: "/dashboard/seller/earnings",
+    icon: Wallet,
+  },
+  {
+    label: "Reviews",
+    href: "/dashboard/seller/reviews",
+    icon: Star,
+  },
   {
     label: "Profile Management",
     href: "/dashboard/seller/settings",
@@ -101,7 +129,11 @@ export const adminNavItems: DashboardNavItem[] = [
     href: "/dashboard/admin",
     icon: LayoutDashboard,
   },
-  { label: "User Management", href: "/dashboard/admin/users", icon: Users },
+  {
+    label: "User Management",
+    href: "/dashboard/admin/users",
+    icon: Users,
+  },
   {
     label: "Seller Applications",
     href: "/dashboard/admin/seller-applications",
@@ -151,28 +183,29 @@ export default function DashboardShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  // Close mobile navigation after route change.
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Prevent background scrolling while mobile navigation is open.
+  // Prevent background scrolling when mobile sidebar is open.
   useEffect(() => {
     if (!mobileOpen) return;
 
     const previousOverflow = document.body.style.overflow;
 
-    function handleKeyDown(event: KeyboardEvent) {
+    const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
       }
-    }
+    };
 
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleEscape);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleEscape);
     };
   }, [mobileOpen]);
 
@@ -180,6 +213,7 @@ export default function DashboardShell({
     setMobileOpen(false);
   }
 
+  // Better Auth logout.
   async function handleLogout() {
     if (isLoggingOut) return;
 
@@ -194,12 +228,14 @@ export default function DashboardShell({
       }
 
       closeMenus();
+
       toast.success("You have been logged out successfully.");
 
       router.replace("/login");
       router.refresh();
     } catch (error) {
       console.error("Dashboard logout error:", error);
+
       toast.error("Something went wrong while logging out.");
     } finally {
       setIsLoggingOut(false);
@@ -209,10 +245,11 @@ export default function DashboardShell({
   const sidebar = (
     <div className="flex min-h-full flex-col">
       {/* Sidebar Brand */}
+
       <Link
         href="/"
         onClick={closeMenus}
-        className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-5"
+        className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-6"
       >
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D7F36B] text-xl font-bold text-[#172B3A]">
           R
@@ -220,19 +257,21 @@ export default function DashboardShell({
 
         <div className="min-w-0">
           <p className="font-heading text-xl font-bold text-white">ReLoop</p>
-          <p className="whitespace-nowrap text-[10px] tracking-wider text-white/50">
+
+          <p className="text-[10px] tracking-wider text-white/50">
             BUY SMART. SELL AGAIN.
           </p>
         </div>
       </Link>
 
       {/* Sidebar Navigation */}
-      <div className="px-3 pb-6 pt-7 sm:px-4">
+
+      <div className="px-4 pb-6 pt-7">
         <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
           Workspace
         </p>
 
-        <nav aria-label="Dashboard navigation" className="space-y-1">
+        <nav className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
 
@@ -257,9 +296,7 @@ export default function DashboardShell({
               >
                 <Icon size={18} className="shrink-0" />
 
-                <span className="min-w-0 flex-1 truncate whitespace-nowrap">
-                  {item.label}
-                </span>
+                <span className="min-w-0 truncate">{item.label}</span>
 
                 {isActive && (
                   <ArrowUpRight size={15} className="ml-auto shrink-0" />
@@ -271,29 +308,30 @@ export default function DashboardShell({
       </div>
 
       {/* Sidebar Bottom Actions */}
+
       <div className="mt-auto border-t border-white/10 p-4">
         <Link
           href="/"
           onClick={closeMenus}
           className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-white/65 transition hover:bg-white/10 hover:text-white"
         >
-          <ArrowUpRight size={18} className="shrink-0" />
-          <span>Back to Website</span>
+          <ArrowUpRight size={18} />
+          Back to Website
         </Link>
 
         <button
           type="button"
           onClick={() => void handleLogout()}
           disabled={isLoggingOut}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-red-300 transition hover:bg-red-400/10 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-red-300 transition hover:bg-red-400/10 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isLoggingOut ? (
-            <Loader2 size={18} className="shrink-0 animate-spin" />
+            <Loader2 size={18} className="animate-spin" />
           ) : (
-            <LogOut size={18} className="shrink-0" />
+            <LogOut size={18} />
           )}
 
-          <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
+          {isLoggingOut ? "Logging out..." : "Logout"}
         </button>
       </div>
     </div>
@@ -301,34 +339,31 @@ export default function DashboardShell({
 
   return (
     <div className="flex min-h-[calc(100dvh-76px)] w-full min-w-0 items-stretch overflow-x-clip bg-[#F6F4EE]">
-      {/* Desktop Sidebar: 1280px and above */}
-      <aside className="sticky top-[76px] hidden h-[calc(100dvh-76px)] w-[260px] shrink-0 self-start overflow-y-auto bg-[#172B3A] xl:block 2xl:w-[280px]">
+      {/* Desktop Sidebar - Original Design */}
+
+      <aside className="sticky top-[76px] hidden h-[calc(100dvh-76px)] w-[260px] shrink-0 self-start overflow-y-auto bg-[#172B3A] lg:block">
         {sidebar}
       </aside>
 
-      {/* Mobile and Tablet Sidebar */}
+      {/* Mobile Sidebar - Original Drawer Design */}
+
       {mobileOpen && (
-        <div className="fixed inset-0 z-[100] xl:hidden">
+        <div className="fixed inset-0 z-[100] lg:hidden">
           <button
             type="button"
-            aria-label="Close dashboard navigation"
+            aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 h-full w-full bg-black/55 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/50"
           />
 
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="Dashboard navigation"
-            className="absolute inset-y-0 left-0 h-full w-[280px] max-w-[88vw] overflow-y-auto overscroll-contain bg-[#172B3A] shadow-2xl"
-          >
+          <aside className="absolute left-0 top-0 h-full w-[280px] max-w-[85vw] overflow-y-auto overscroll-contain bg-[#172B3A] shadow-2xl">
             <button
               type="button"
               aria-label="Close menu"
               onClick={() => setMobileOpen(false)}
-              className="absolute right-4 top-6 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"
+              className="absolute right-4 top-6 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-white transition hover:bg-white/10"
             >
-              <X size={21} />
+              <X size={22} />
             </button>
 
             {sidebar}
@@ -337,37 +372,42 @@ export default function DashboardShell({
       )}
 
       {/* Main Content */}
+
       <main className="min-w-0 w-full flex-1">
-        <header className="relative z-30 flex min-h-20 w-full min-w-0 items-center justify-between gap-2 border-b border-[#e8e6de] bg-white px-3 py-3 sm:px-5 xl:px-7 2xl:px-9">
+        {/* Dashboard Header */}
+
+        <header className="relative z-30 flex h-20 min-w-0 items-center justify-between gap-2 border-b border-[#e8e6de] bg-white px-4 sm:px-7 lg:px-9">
           {/* Page Heading */}
+
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
-              aria-label="Open dashboard navigation"
+              aria-label="Open navigation"
               aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#172B3A] transition hover:bg-[#F6F4EE] xl:hidden"
+              className="shrink-0 rounded-lg p-2 text-[#172B3A] transition hover:bg-[#F6F4EE] lg:hidden"
             >
               <Menu size={22} />
             </button>
 
             <div className="min-w-0">
-              <h1 className="truncate font-heading text-base font-bold text-[#172B3A] sm:text-xl">
+              <h1 className="truncate font-heading text-lg font-bold text-[#172B3A] sm:text-xl">
                 {title}
               </h1>
 
-              <p className="hidden max-w-full truncate text-xs text-gray-500 sm:block">
+              <p className="hidden truncate text-xs text-gray-500 sm:block">
                 {subtitle}
               </p>
             </div>
           </div>
 
           {/* Header Actions */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <Link
               href="/products"
               aria-label="Browse products"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-gray-500 transition hover:bg-[#F6F4EE] hover:text-[#172B3A]"
+              className="shrink-0 rounded-xl p-2.5 text-gray-500 transition hover:bg-[#F6F4EE] hover:text-[#172B3A]"
             >
               <Search size={19} />
             </Link>
@@ -376,9 +416,10 @@ export default function DashboardShell({
           </div>
         </header>
 
-        {/* Page Content */}
-        <div className="mx-auto w-full min-w-0 max-w-[1500px] p-3 sm:p-5 xl:p-7 2xl:p-9">
-          {children}
+        {/* Responsive Page Content */}
+
+        <div className="mx-auto w-full min-w-0 max-w-[1500px] p-4 sm:p-7 lg:p-9">
+          <div className="w-full min-w-0">{children}</div>
         </div>
       </main>
     </div>
