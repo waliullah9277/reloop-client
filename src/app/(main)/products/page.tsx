@@ -38,6 +38,12 @@ import {
 import WishlistButton from "@/components/wishlist/wishlist-button";
 
 /* -------------------------------------------------------
+   CONSTANTS
+------------------------------------------------------- */
+
+const PRODUCTS_PER_PAGE = 9;
+
+/* -------------------------------------------------------
    FILTER OPTIONS
 ------------------------------------------------------- */
 
@@ -64,7 +70,7 @@ const SORT_OPTIONS: {
 
 const INITIAL_PAGINATION: PublicListingsPagination = {
   page: 1,
-  limit: 12,
+  limit: PRODUCTS_PER_PAGE,
   total: 0,
   totalPages: 0,
 };
@@ -220,7 +226,7 @@ export default function ProductsPage() {
 
       const params: GetPublicListingsParams = {
         page,
-        limit: 12,
+        limit: PRODUCTS_PER_PAGE,
         search,
         categoryId,
         condition,
@@ -729,8 +735,8 @@ export default function ProductsPage() {
 
               {/* Loading State */}
               {loading && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-                  {Array.from({ length: 6 }).map((_, index) => (
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+                  {Array.from({ length: PRODUCTS_PER_PAGE }).map((_, index) => (
                     <div
                       key={index}
                       className="animate-pulse overflow-hidden rounded-xl border border-[#172B3A]/10 bg-white"
@@ -804,7 +810,7 @@ export default function ProductsPage() {
 
               {/* Product Grid */}
               {!loading && !error && listings.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                   {listings.map((listing, index) => {
                     const image =
                       listing.images?.[0]?.displayUrl ||
