@@ -1,20 +1,72 @@
+import "server-only";
+
+import { setServers } from "node:dns";
+
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 
+/* -----------------------------------------------
+   CUSTOM DNS CONFIGURATION
+------------------------------------------------ */
+
+const globalForDns = globalThis as typeof globalThis & {
+  __reloopDnsConfigured?: boolean;
+};
+
+if (!globalForDns.__reloopDnsConfigured) {
+  setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
+
+  globalForDns.__reloopDnsConfigured = true;
+}
+
+/* -----------------------------------------------
+   ENVIRONMENT VALIDATION
+------------------------------------------------ */
+
 const mongoUri = process.env.MONGODB_URI;
 
 if (!mongoUri) {
-  throw new Error("MONGODB_URI is missing from frontend .env.local");
+  throw new Error("MONGODB_URI is missing from environment variables.");
 }
 
 if (!process.env.BETTER_AUTH_SECRET) {
-  throw new Error("BETTER_AUTH_SECRET is missing");
+  throw new Error("BETTER_AUTH_SECRET is missing.");
 }
 
-const mongoClient = new MongoClient(mongoUri);
+/* -----------------------------------------------
+   MONGODB CONNECTION MANAGEMENT
+------------------------------------------------ */
+
+const globalForMongo = globalThis as typeof globalThis & {
+  reloopMongoClient?: MongoClient;
+};
+
+const mongoClientOptions = {
+  maxPoolSize: 5,
+  minPoolSize: 0,
+  maxConnecting: 2,
+  maxIdleTimeMS: 60_000,
+
+  serverSelectionTimeoutMS: 15_000,
+  connectTimeoutMS: 10_000,
+
+  retryReads: true,
+  retryWrites: true,
+};
+
+const mongoClient =
+  globalForMongo.reloopMongoClient ??
+  new MongoClient(mongoUri, mongoClientOptions);
+
+globalForMongo.reloopMongoClient = mongoClient;
+
 const db = mongoClient.db(process.env.DATABASE_NAME || "reloop");
+
+/* -----------------------------------------------
+   BETTER AUTH CONFIGURATION
+------------------------------------------------ */
 
 export const auth = betterAuth({
   appName: "ReLoop",
@@ -23,7 +75,9 @@ export const auth = betterAuth({
 
   secret: process.env.BETTER_AUTH_SECRET,
 
-  database: mongodbAdapter(db),
+  database: mongodbAdapter(db, {
+    client: mongoClient,
+  }),
 
   emailAndPassword: {
     enabled: true,
@@ -68,6 +122,7 @@ export const auth = betterAuth({
             data: {
               ...user,
               role: accountType === "SELLER" ? "SELLER" : "USER",
+
               sellerStatus:
                 accountType === "SELLER" ? "PENDING" : "NOT_APPLICABLE",
             },
