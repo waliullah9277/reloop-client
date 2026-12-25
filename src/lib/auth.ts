@@ -1,25 +1,10 @@
 import "server-only";
 
-import { setServers } from "node:dns";
-
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
-
-/* -----------------------------------------------
-   CUSTOM DNS CONFIGURATION
------------------------------------------------- */
-
-const globalForDns = globalThis as typeof globalThis & {
-  __reloopDnsConfigured?: boolean;
-};
-
-if (!globalForDns.__reloopDnsConfigured) {
-  setServers(["8.8.8.8", "8.8.4.4", "1.1.1.1", "1.0.0.1"]);
-
-  globalForDns.__reloopDnsConfigured = true;
-}
+import { attachDatabasePool } from "@vercel/functions";
 
 /* -----------------------------------------------
    ENVIRONMENT VALIDATION
@@ -34,6 +19,8 @@ if (!mongoUri) {
 if (!process.env.BETTER_AUTH_SECRET) {
   throw new Error("BETTER_AUTH_SECRET is missing.");
 }
+
+const databaseName = process.env.DATABASE_NAME || "reloop";
 
 /* -----------------------------------------------
    MONGODB CONNECTION MANAGEMENT
@@ -56,13 +43,30 @@ const mongoClientOptions = {
   retryWrites: true,
 };
 
-const mongoClient =
-  globalForMongo.reloopMongoClient ??
-  new MongoClient(mongoUri, mongoClientOptions);
+/*
+ * Reuse the existing MongoClient across requests
+ * handled by the same Node.js instance.
+ */
 
-globalForMongo.reloopMongoClient = mongoClient;
+let mongoClient = globalForMongo.reloopMongoClient;
 
-const db = mongoClient.db(process.env.DATABASE_NAME || "reloop");
+if (!mongoClient) {
+  mongoClient = new MongoClient(mongoUri, mongoClientOptions);
+
+  globalForMongo.reloopMongoClient = mongoClient;
+
+  /*
+   * Vercel database pool lifecycle management.
+   * This helps close idle connections before
+   * a Fluid Compute instance is suspended.
+   */
+
+  if (process.env.VERCEL === "1") {
+    attachDatabasePool(mongoClient);
+  }
+}
+
+const db = mongoClient.db(databaseName);
 
 /* -----------------------------------------------
    BETTER AUTH CONFIGURATION
@@ -121,6 +125,7 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
+
               role: accountType === "SELLER" ? "SELLER" : "USER",
 
               sellerStatus:
