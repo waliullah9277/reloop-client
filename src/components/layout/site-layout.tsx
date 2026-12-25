@@ -11,7 +11,7 @@ export default function SiteLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F6F4EE]">
+    <div className="flex min-h-screen min-w-0 flex-col bg-[#F6F4EE]">
       {/* Global Navbar */}
       <div className="sticky top-0 z-50 shrink-0">
         <Suspense
@@ -24,7 +24,7 @@ export default function SiteLayout({
       </div>
 
       {/* Main Application Pages */}
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
 
       {/* Global Footer */}
       <Footer />

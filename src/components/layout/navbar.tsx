@@ -128,6 +128,7 @@ export default function Navbar() {
    *
    * ADMIN continues using the Better Auth session image.
    */
+
   useEffect(() => {
     if (!user) {
       setApiProfileImage(null);
@@ -279,6 +280,7 @@ export default function Navbar() {
 
   // ==========================================
   // SHARED PROFILE DROPDOWN
+  // DESKTOP AND TABLET KEEP ORIGINAL DESIGN
   // ==========================================
 
   const profileDropdown = user && (
@@ -393,8 +395,6 @@ export default function Navbar() {
                   Dashboard
                 </Link>
 
-                {/* My Listings: Approved sellers only */}
-
                 {canAccessListings && (
                   <Link
                     href={myListingsHref}
@@ -409,8 +409,6 @@ export default function Navbar() {
                     My Listings
                   </Link>
                 )}
-
-                {/* My Orders: Buyer and approved seller */}
 
                 {canAccessOrders && (
                   <Link
@@ -449,7 +447,6 @@ export default function Navbar() {
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-[#D65E4A] transition hover:bg-red-50 disabled:opacity-50"
                 >
                   <LogOut size={18} />
-
                   {isLoggingOut ? "Logging out..." : "Logout"}
                 </button>
               </div>
@@ -467,9 +464,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[#172B3A]/10 bg-[#F6F4EE]/95 backdrop-blur-xl">
       <div className="mx-auto flex h-[76px] w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* =====================================
-            LOGO
-        ===================================== */}
+        {/* LOGO */}
 
         <Link
           href="/"
@@ -491,9 +486,7 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* =====================================
-            DESKTOP NAVIGATION
-        ===================================== */}
+        {/* DESKTOP NAVIGATION */}
 
         <nav className="hidden items-center gap-4 md:flex lg:gap-7">
           {navLinks.map((link) => {
@@ -515,9 +508,7 @@ export default function Navbar() {
           })}
         </nav>
 
-        {/* =====================================
-            DESKTOP SEARCH
-        ===================================== */}
+        {/* DESKTOP SEARCH */}
 
         <form
           onSubmit={handleSearch}
@@ -537,9 +528,7 @@ export default function Navbar() {
           </button>
         </form>
 
-        {/* =====================================
-            DESKTOP AUTHENTICATION
-        ===================================== */}
+        {/* DESKTOP AUTHENTICATION - UNCHANGED */}
 
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
           {isPending ? (
@@ -565,12 +554,18 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* =====================================
-            TABLET & MOBILE ACTIONS
-        ===================================== */}
+        {/* TABLET & MOBILE ACTIONS */}
 
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
-          {!isPending && user && profileDropdown}
+          {/* TABLET PROFILE:
+              Visible at md (768px) and above.
+              Hidden on mobile. */}
+
+          {!isPending && user && (
+            <div className="hidden md:block">{profileDropdown}</div>
+          )}
+
+          {/* SEARCH BUTTON */}
 
           <button
             type="button"
@@ -585,6 +580,8 @@ export default function Navbar() {
           >
             {searchOpen ? <X size={19} /> : <Search size={19} />}
           </button>
+
+          {/* HAMBURGER BUTTON */}
 
           <button
             type="button"
@@ -602,9 +599,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* =====================================
-          TABLET & MOBILE SEARCH
-      ===================================== */}
+      {/* TABLET & MOBILE SEARCH */}
 
       <AnimatePresence>
         {searchOpen && (
@@ -641,9 +636,7 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      {/* =====================================
-          MOBILE NAVIGATION
-      ===================================== */}
+      {/* MOBILE HAMBURGER MENU */}
 
       <AnimatePresence>
         {menuOpen && (
@@ -654,8 +647,8 @@ export default function Navbar() {
             transition={{ duration: 0.22 }}
             className="overflow-hidden border-t border-[#172B3A]/10 bg-[#F6F4EE] md:hidden"
           >
-            <nav className="flex flex-col px-5 py-4">
-              {/* Public Navigation */}
+            <nav className="flex max-h-[calc(100dvh-76px)] flex-col overflow-y-auto px-5 py-4">
+              {/* PUBLIC NAVIGATION */}
 
               {navLinks.map((link) => {
                 const active = isActiveRoute(link.href);
@@ -676,20 +669,24 @@ export default function Navbar() {
                 );
               })}
 
-              {/* Mobile Account Menu */}
+              {/* MOBILE ACCOUNT MENU */}
 
               <div className="mt-3 border-t border-[#172B3A]/10 pt-4">
                 {isPending ? (
-                  <div className="h-10 animate-pulse rounded-full bg-[#172B3A]/10" />
+                  <div className="h-12 animate-pulse rounded-xl bg-[#172B3A]/10" />
                 ) : user ? (
                   <div className="space-y-2">
-                    {/* User Information */}
+                    {/* PROFILE CARD */}
 
-                    <div className="mb-2 flex items-center gap-3 rounded-xl bg-white p-3">
+                    <Link
+                      href={profileHref}
+                      onClick={closeMenus}
+                      className="mb-2 flex items-center gap-3 rounded-xl border border-[#172B3A]/5 bg-white p-3 transition hover:border-[#D7F36B] hover:bg-[#FCFDF7]"
+                    >
                       <ProfileAvatar
                         image={profileImage}
                         initials={initials}
-                        className="h-10 w-10 text-sm"
+                        className="h-11 w-11 text-sm"
                       />
 
                       <div className="min-w-0 flex-1">
@@ -697,7 +694,7 @@ export default function Navbar() {
                           {userName}
                         </p>
 
-                        <div className="mt-1 flex items-center gap-2">
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
                           <span className="rounded-full bg-[#D7F36B]/60 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#172B3A]">
                             {displayRole}
                           </span>
@@ -708,10 +705,19 @@ export default function Navbar() {
                             </span>
                           )}
                         </div>
-                      </div>
-                    </div>
 
-                    {/* Dashboard */}
+                        <span className="mt-1 block text-[10px] font-medium text-[#849098]">
+                          View profile & settings
+                        </span>
+                      </div>
+
+                      <ArrowRight
+                        size={16}
+                        className="shrink-0 text-[#849098]"
+                      />
+                    </Link>
+
+                    {/* DASHBOARD */}
 
                     <Link
                       href={dashboardHref}
@@ -726,7 +732,7 @@ export default function Navbar() {
                       Dashboard
                     </Link>
 
-                    {/* My Listings */}
+                    {/* MY LISTINGS */}
 
                     {canAccessListings && (
                       <Link
@@ -743,7 +749,7 @@ export default function Navbar() {
                       </Link>
                     )}
 
-                    {/* My Orders */}
+                    {/* MY ORDERS */}
 
                     {canAccessOrders && (
                       <Link
@@ -760,7 +766,7 @@ export default function Navbar() {
                       </Link>
                     )}
 
-                    {/* Profile */}
+                    {/* PROFILE SETTINGS */}
 
                     <Link
                       href={profileHref}
@@ -775,7 +781,7 @@ export default function Navbar() {
                       Profile & Settings
                     </Link>
 
-                    {/* Logout */}
+                    {/* LOGOUT */}
 
                     <button
                       type="button"
